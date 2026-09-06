@@ -16,19 +16,74 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Olivier Lehner — Apps",
-  description: "Aplikacje na macOS i web które oszczędzają czas. Surowe, szybkie, bez subskrypcji.",
+  metadataBase: new URL("https://www.olivierlehner.xyz"),
+  title: {
+    default: "Olivier Lehner — Apps",
+    template: "%s — Olivier Lehner",
+  },
+  description: "Olivier Lehner — aplikacje na macOS i web które oszczędzają czas. REMO (sticky notes), Always On The Top (pin okien). Surowe, szybkie, bez subskrypcji.",
+  keywords: ["Olivier Lehner", "REMO", "Always On The Top", "aplikacje macOS", "sticky notes mac", "pin window on top macOS"],
+  authors: [{ name: "Olivier Lehner", url: "https://www.olivierlehner.xyz" }],
+  creator: "Olivier Lehner",
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
     title: "Olivier Lehner — Apps",
-    description: "Aplikacje na macOS i web które oszczędzają czas.",
+    description: "Aplikacje na macOS i web które oszczędzają czas. REMO, Always On The Top.",
+    url: "https://www.olivierlehner.xyz",
+    siteName: "Olivier Lehner — Apps",
+    locale: "pl_PL",
     type: "website",
+    images: [
+      {
+        url: "/logo-pixel.png",
+        width: 1200,
+        height: 630,
+        alt: "Olivier Lehner — Apps",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Olivier Lehner — Apps",
+    description: "Aplikacje na macOS i web które oszczędzają czas.",
+    images: ["/logo-pixel.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
   },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        name: "Olivier Lehner — Apps",
+        url: "https://www.olivierlehner.xyz",
+        inLanguage: ["pl", "en"],
+      },
+      {
+        "@type": "Person",
+        name: "Olivier Lehner",
+        url: "https://www.olivierlehner.xyz",
+        jobTitle: "Independent macOS Developer",
+      },
+    ],
+  };
   return (
     <html lang="pl" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-[#050507] text-[#fafafa]">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <LanguageProvider>
           {/* opencode-like centered column with side borders */}
           <div className="mx-auto w-full max-w-[1080px] min-h-screen flex flex-col bg-[#09090b] border-x border-[#1f1f23] shadow-[0_0_0_1px_rgba(0,0,0,1)] overflow-x-hidden">
