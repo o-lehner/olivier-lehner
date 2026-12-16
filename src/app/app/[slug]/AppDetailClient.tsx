@@ -95,12 +95,11 @@ export default function AppDetailClient({ slug }: { slug: string }) {
           <h3 className="font-mono font-bold tracking-widest text-[11px] text-zinc-300">{lang === "pl" ? "JĘZYKI" : "LANGUAGES"}</h3>
           <div className="h-px bg-[#27272a] my-3" />
           <div className="flex flex-col gap-2.5">
-            <span className="inline-flex items-center gap-2 text-[12px] font-mono text-zinc-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#8b5cf6] shrink-0" /> Polski
-            </span>
-            <span className="inline-flex items-center gap-2 text-[12px] font-mono text-zinc-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#8b5cf6] shrink-0" /> English
-            </span>
+            {(app.languages ?? ["pl", "en"]).map((code) => (
+              <span key={code} className="inline-flex items-center gap-2 text-[12px] font-mono text-zinc-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#8b5cf6] shrink-0" /> {code === "pl" ? "Polski" : "English"}
+              </span>
+            ))}
           </div>
         </div>
       </div>
