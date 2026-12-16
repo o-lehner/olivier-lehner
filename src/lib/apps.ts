@@ -8,6 +8,7 @@ export type AppEntry = {
   version: string;
   size: string;
   os: string;
+  languages?: ("pl" | "en")[];
   downloadUrl?: string;
   websiteUrl?: string;
   githubUrl?: string;
@@ -28,6 +29,7 @@ export const apps: AppEntry[] = [
     version: "1.0.0",
     size: "93 MB",
     os: "macOS 11+",
+    languages: ["pl"],
     downloadUrl: "/downloads/Memo.dmg",
     description: {
       pl: "mapy myśli na macOS. tworzysz gałęzie, przeciągasz, zwijasz i eksportujesz do PDF, PNG, SVG albo Markdown. mapy zapisują się automatycznie na dysku, bez chmury i konta.",
