@@ -1,5 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import AppCard from "@/components/AppCard";
 import { apps } from "@/lib/apps";
 import { useLang, t } from "@/lib/i18n";
@@ -8,6 +10,7 @@ export default function Home() {
   const { lang } = useLang();
   const tr = (k: keyof typeof t) => t[k][lang];
   const [filter, setFilter] = useState<"all" | "macos" | "web">("all");
+  const memo = apps.find((a) => a.slug === "memo")!;
 
   const filtered = apps.filter((a) => (filter === "all" ? true : a.category === filter));
 
@@ -28,6 +31,43 @@ export default function Home() {
             <AnimatedJson />
           </div>
         </div>
+      </section>
+
+      {/* featured app — Memo */}
+      <section className="mx-auto max-w-[1080px] px-4 sm:px-6 pb-6 sm:pb-8 animate-[pageIn_0.5s_ease-out_0.16s_both]">
+        <Link
+          href="/app/memo"
+          className="group relative grid sm:grid-cols-[1fr_auto] items-center gap-6 sm:gap-10 overflow-hidden border border-[#27272a] bg-[#0f0f10] p-6 sm:p-8 hover:border-[#8b5cf6]/40 transition-colors"
+        >
+          <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[#8b5cf6]/10 blur-3xl" />
+          <div className="relative z-10">
+            <p className="font-mono text-[10px] tracking-[0.28em] text-[#a78bfa]">
+              {lang === "pl" ? "NOWA APLIKACJA" : "NEW APP"}
+            </p>
+            <h2 className="mt-2 font-mono font-bold tracking-[-0.06em] text-[48px] sm:text-[64px] leading-[0.9]">
+              {memo.name}
+              <span className="text-[#8b5cf6]">_</span>
+            </h2>
+            <p className="mt-3 max-w-[560px] font-mono text-[12px] sm:text-[13px] leading-5 text-zinc-400">
+              {memo.description[lang]}
+            </p>
+            <span className="mt-5 inline-flex items-center justify-center border border-[#27272a] bg-[#09090b] px-5 py-2 text-[11px] tracking-widest font-mono font-bold text-zinc-300 group-hover:text-white group-hover:border-zinc-600 group-hover:bg-[#18181b] transition-colors">
+              {lang === "pl" ? "ZOBACZ MEMO →" : "VIEW MEMO →"}
+            </span>
+          </div>
+          <div className="relative flex justify-center sm:justify-end">
+            <Image
+              src="/memo-mark-white.png"
+              alt=""
+              aria-hidden
+              width={400}
+              height={400}
+              sizes="(max-width: 640px) 160px, 220px"
+              className="relative h-36 w-36 sm:h-52 sm:w-52 object-contain opacity-95 transition-transform duration-300 group-hover:scale-[1.04]"
+            />
+          </div>
+          <div className="absolute left-0 top-0 bottom-0 w-px bg-[#8b5cf6] opacity-0 group-hover:opacity-100 transition-opacity" />
+        </Link>
       </section>
 
       <style>{`@keyframes pageIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }`}</style>
