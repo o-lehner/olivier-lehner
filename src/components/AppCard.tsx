@@ -28,9 +28,13 @@ export default function AppCard({ app }: { app: AppEntry }) {
           ? lang === "pl"
             ? "pin okien na wierzch"
             : "pin windows on top"
-          : lang === "pl"
-            ? "apka sticky notes"
-            : "sticky notes app"}
+          : app.slug === "memo"
+            ? lang === "pl"
+              ? "apka do map myśli"
+              : "mind mapping app"
+            : lang === "pl"
+              ? "apka sticky notes"
+              : "sticky notes app"}
       </p>
 
       <span className="mt-5 inline-flex items-center justify-center border border-[#27272a] bg-[#09090b] px-5 py-2 text-[11px] tracking-widest font-mono font-bold text-zinc-300 group-hover:text-white group-hover:border-zinc-600 group-hover:bg-[#18181b] transition-colors">

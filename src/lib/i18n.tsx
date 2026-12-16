@@ -19,7 +19,7 @@ export const t = {
     en: "macOS & web tools I wanted for myself. Raw, fast, no subscriptions. Download and go.",
   },
   allApps: { pl: "Wszystkie aplikacje", en: "All apps" },
-  count: { pl: "2 aplikacje", en: "2 apps" },
+  count: { pl: "3 aplikacje", en: "3 apps" },
   filterAll: { pl: "Wszystkie", en: "All" },
   filterMac: { pl: "macOS", en: "macOS" },
   filterWeb: { pl: "Web", en: "Web" },

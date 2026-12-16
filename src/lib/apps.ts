@@ -21,6 +21,42 @@ export type AppEntry = {
 
 export const apps: AppEntry[] = [
   {
+    slug: "memo",
+    icon: "/icons/memo.png",
+    name: "Memo",
+    category: "macos",
+    version: "1.0.0",
+    size: "93 MB",
+    os: "macOS 11+",
+    downloadUrl: "/downloads/Memo.dmg",
+    description: {
+      pl: "mapy myśli na macOS. tworzysz gałęzie, przeciągasz, zwijasz i eksportujesz do PDF, PNG, SVG albo Markdown. mapy zapisują się automatycznie na dysku, bez chmury i konta.",
+      en: "mind maps for macOS. create branches, drag, collapse and export to PDF, PNG, SVG or Markdown. maps save automatically on disk, no cloud or account needed.",
+    },
+    longDescription: {
+      pl: "memo to aplikacja do map myśli na macOS. dodawaj podgałęzie Tabem, nowe gałęzie Enterem, przeciągaj węzły (z Shiftem swobodnie), zwijaj gałęzie spacją i cofaj zmiany. mapy zapisują się automatycznie na dysku, a eksport i import działają przez pliki .memo, PDF, PNG, JPEG, SVG i Markdown.",
+      en: "memo is a mind mapping app for macOS. add child branches with Tab, siblings with Enter, drag nodes (hold Shift for free placement), collapse branches with Space and undo changes. maps save automatically on disk, with import/export via .memo, PDF, PNG, JPEG, SVG and Markdown.",
+    },
+    screenshots: ["/screenshots/memo/1.jpg", "/screenshots/memo/2.jpg"],
+    steps: {
+      pl: [
+        "Pobierz Memo.dmg i przeciągnij Memo.app do /Applications",
+        "Uruchom Memo — jeśli macOS zablokuje pierwsze uruchomienie, kliknij aplikację prawym przyciskiem i wybierz „Otwórz”",
+        "Kliknij „Nowa mapa” i twórz gałęzie: Tab = podgałąź, Enter = nowa gałąź obok",
+      ],
+      en: [
+        "Download Memo.dmg and drag Memo.app to /Applications",
+        "Launch Memo — if macOS blocks the first launch, right-click the app and choose “Open”",
+        "Click “Nowa mapa” and build branches: Tab = child branch, Enter = sibling branch",
+      ],
+    },
+    features: {
+      pl: ["Mapy myśli", "Konspekt / outline", "Automatyczny zapis", "Eksport PDF, PNG, SVG, Markdown", "Motyw jasny/ciemny", "Cofnij / ponów"],
+      en: ["Mind maps", "Outline view", "Autosave", "PDF, PNG, SVG, Markdown export", "Light/dark theme", "Undo / redo"],
+    },
+    updatedAt: "2026-12-16",
+  },
+  {
     slug: "remo",
     icon: "/icons/remo.png",
     name: "REMO",
