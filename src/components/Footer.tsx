@@ -36,7 +36,7 @@ export default function Footer() {
           </div>
 
           <div className="flex items-center min-w-0 flex-1 justify-center px-1">
-            <span className="text-[8px] sm:text-[10px] font-mono tracking-[0.12em] text-zinc-500 whitespace-nowrap">© 2026 OLIVIER LEHNER</span>
+            <span className="text-[8px] sm:text-[10px] font-mono tracking-[0.12em] text-zinc-500 whitespace-nowrap">© 2026 <a href="https://www.linkedin.com/in/olivier-lehner/" target="_blank" rel="noopener noreferrer">OLIVIER LEHNER</a></span>
           </div>
 
           <div className="relative group/kot shrink-0">

@@ -27,7 +27,7 @@ export const apps: AppEntry[] = [
     name: "Memo",
     category: "macos",
     version: "1.0.0",
-    size: "93 MB",
+    size: "71 MB",
     os: "macOS 11+",
     languages: ["pl"],
     downloadUrl: "/downloads/Memo.dmg",
@@ -39,7 +39,7 @@ export const apps: AppEntry[] = [
       pl: "memo to aplikacja do map myśli na macOS. dodawaj podgałęzie Tabem, nowe gałęzie Enterem, przeciągaj węzły (z Shiftem swobodnie), zwijaj gałęzie spacją i cofaj zmiany. mapy zapisują się automatycznie na dysku, a eksport i import działają przez pliki .memo, PDF, PNG, JPEG, SVG i Markdown.",
       en: "memo is a mind mapping app for macOS. add child branches with Tab, siblings with Enter, drag nodes (hold Shift for free placement), collapse branches with Space and undo changes. maps save automatically on disk, with import/export via .memo, PDF, PNG, JPEG, SVG and Markdown.",
     },
-    screenshots: ["/screenshots/memo/1.jpg", "/screenshots/memo/2.jpg", "/screenshots/memo/presentation.mp4"],
+    screenshots: ["/screenshots/memo/1.jpg", "/screenshots/memo/2.jpg", "/screenshots/memo/3.jpg", "/screenshots/memo/4.jpg", "/screenshots/memo/presentation.mp4"],
     steps: {
       pl: [
         "Pobierz Memo.dmg i przeciągnij Memo.app do /Applications",

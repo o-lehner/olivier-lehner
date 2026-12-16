@@ -75,8 +75,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       {
         "@type": "Person",
         name: "Olivier Lehner",
-        url: "https://www.olivierlehner.xyz",
-        jobTitle: "Independent macOS Developer",
+        url: "https://olivierlehner.xyz",
+        sameAs: "https://www.linkedin.com/in/olivier-lehner/",
+        jobTitle: "Menedżer ds. treści",
       },
     ],
   };
@@ -91,7 +92,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <div className="flex-1 flex flex-col pb-[60px] sm:pb-0">{children}</div>
             <Footer />
             <div className="hidden sm:block border-t border-[#27272a] mt-0">
-              <div className="mx-auto max-w-[1080px] px-4 sm:px-6 py-6 text-[11px] font-mono tracking-wide text-zinc-500">© 2026 OLIVIER LEHNER</div>
+              <div className="mx-auto max-w-[1080px] px-4 sm:px-6 py-6 text-[11px] font-mono tracking-wide text-zinc-500">© 2026 <a href="https://www.linkedin.com/in/olivier-lehner/" target="_blank" rel="noopener noreferrer">OLIVIER LEHNER</a></div>
             </div>
           </div>
         </LanguageProvider>
