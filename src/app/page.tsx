@@ -56,14 +56,13 @@ export default function Home() {
 
             <div className="mt-4 flex items-center gap-3">
               <Image
-                src="/memo-mark-white.png"
-                alt=""
-                aria-hidden
+                src="/icons/memo.png"
+                alt="Memo"
                 width={96}
                 height={96}
-                sizes="44px"
+                sizes="56px"
                 loading="eager"
-                className="h-9 w-9 shrink-0 object-contain sm:h-11 sm:w-11"
+                className="h-11 w-11 shrink-0 rounded-[12px] object-cover shadow-[0_6px_18px_rgba(0,0,0,0.45),0_0_0_1px_rgba(255,255,255,0.08)_inset] sm:h-14 sm:w-14 sm:rounded-[16px]"
               />
               <h2 className="font-mono font-bold tracking-[-0.05em] text-[42px] sm:text-[54px] leading-[0.85]">
                 {memo.name}
