@@ -64,7 +64,7 @@ export const apps: AppEntry[] = [
     name: "REMO",
     category: "macos",
     version: "1.1",
-    size: "2.1 MB",
+    size: "1.5 MB",
     os: "macOS 14+",
     downloadUrl: "/downloads/Remo.dmg",
     description: {
@@ -92,7 +92,7 @@ export const apps: AppEntry[] = [
       pl: ["Sticky notes", "Rich text", "Kolorowe karteczki", "Pływające okna"],
       en: ["Sticky notes", "Rich text", "Colorful cards", "Floating windows"],
     },
-    updatedAt: "2026-09-01",
+    updatedAt: "2026-12-17",
   },
   {
     slug: "always-on-the-top",
