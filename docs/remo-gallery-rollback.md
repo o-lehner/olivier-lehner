@@ -1,8 +1,6 @@
-# REMO gallery rollback
+# REMO gallery versions
 
-The December 2026 gallery is wired in `src/lib/apps.ts` under `slug: "remo"` and points to `public/screenshots/remo/2026-12/`.
-
-To restore the previous gallery, set that entry's `screenshots` array to:
+The active gallery in `src/lib/apps.ts` currently points to the original five files:
 
 ```ts
 screenshots: [
@@ -14,4 +12,17 @@ screenshots: [
 ],
 ```
 
-The original five files were left untouched, so restoring the list is enough. The December 2026 assets are separate and can remain in place or be removed later.
+The six December 2026 interface renders remain under `public/screenshots/remo/2026-12/`. To switch back to them, replace the `screenshots` array with:
+
+```ts
+screenshots: [
+  "/screenshots/remo/2026-12/1.jpg",
+  "/screenshots/remo/2026-12/2.jpg",
+  "/screenshots/remo/2026-12/3.jpg",
+  "/screenshots/remo/2026-12/4.jpg",
+  "/screenshots/remo/2026-12/5.jpg",
+  "/screenshots/remo/2026-12/6.jpg",
+],
+```
+
+Neither image set is overwritten when switching versions.

@@ -75,7 +75,7 @@ export const apps: AppEntry[] = [
       pl: "remo to sticky notes, tylko trochę bardziej rozbudowane. możesz dowolnie zmieniać wygląd notatek, kolory, zwijać je, przypinać, sortować i ogólnie urządzić je tak, jak ci wygodnie. prosta apka do zapisywania wszystkiego, co może ci wylecieć z głowy.",
       en: "remo is sticky notes, just a bit more fleshed out. you can change how notes look, colors, collapse them, pin, sort and just set them up however you want. simple app for saving everything that might slip your mind.",
     },
-    screenshots: ["/screenshots/remo/2026-12/1.jpg", "/screenshots/remo/2026-12/2.jpg", "/screenshots/remo/2026-12/3.jpg", "/screenshots/remo/2026-12/4.jpg", "/screenshots/remo/2026-12/5.jpg", "/screenshots/remo/2026-12/6.jpg"],
+    screenshots: ["/screenshots/remo/1.jpg", "/screenshots/remo/2.jpg", "/screenshots/remo/3.jpg", "/screenshots/remo/4.jpg", "/screenshots/remo/5.jpg"],
     steps: {
       pl: [
         "Pobierz REMO.dmg i przeciągnij Remo.app do /Applications",
