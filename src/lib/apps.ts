@@ -61,7 +61,7 @@ export const apps: AppEntry[] = [
   {
     slug: "remo",
     icon: "/icons/remo.png",
-    name: "REMO",
+    name: "Remo",
     category: "macos",
     version: "1.1",
     size: "1.5 MB",
