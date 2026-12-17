@@ -55,8 +55,8 @@ export const t = {
   feedbackTypeOther: { pl: "Inne", en: "Other" },
   feedbackMessageLabel: { pl: "WIADOMOŚĆ", en: "MESSAGE" },
   feedbackPlaceholder: {
-    pl: "Np. fajnie byłoby gdyby REMO miało... / nie działa mi...",
-    en: "E.g. it would be cool if REMO had... / doesn't work when...",
+    pl: "Np. fajnie byłoby gdyby Remo miało... / nie działa mi...",
+    en: "E.g. it would be cool if Remo had... / doesn't work when...",
   },
   feedbackContactLabel: { pl: "KONTAKT (opcjonalnie)", en: "CONTACT (optional)" },
   feedbackContactPlaceholder: {
