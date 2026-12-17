@@ -78,12 +78,12 @@ export const apps: AppEntry[] = [
     screenshots: ["/screenshots/remo/1.jpg", "/screenshots/remo/2.jpg", "/screenshots/remo/3.jpg", "/screenshots/remo/4.jpg", "/screenshots/remo/5.jpg"],
     steps: {
       pl: [
-        "Pobierz REMO.dmg i przeciągnij Remo.app do /Applications",
+        "Pobierz Remo.dmg i przeciągnij Remo.app do /Applications",
         "Uruchom Remo — kliknij + lub Cmd+N aby dodać notatkę",
         "Kliknij ↗ przy notatce aby przypiąć pływające okno na wierzch",
       ],
       en: [
-        "Download REMO.dmg and drag Remo.app to /Applications",
+        "Download Remo.dmg and drag Remo.app to /Applications",
         "Launch Remo — click + or Cmd+N to add a note",
         "Click ↗ on a note to pin a floating window on top",
       ],
