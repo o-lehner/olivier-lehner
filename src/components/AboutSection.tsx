@@ -972,7 +972,8 @@ export default function AboutSection() {
            to the text field: glide in (0.25 s) · reach the top-left corner of the future box
            (1.05 s) · press (1.2 s) and drag the rectangle open to its bottom-right corner (1.76 s) ·
            release (1.92 s) · glide inside the box (2.32 s) and click (2.4–2.64 s) · stay while the
-           greeting types itself in (done ~3.69 s) · drift away (4.14–5.14 s) · wait for the hold end */
+           greeting types itself in (done ~3.69 s) · step aside to (82vw, 63vh) (4.14–5.2 s) · click there
+           (5.93–6.18 s, the click closes the box and starts the reverse) · exit: glide off the right edge */
         @keyframes bpCursorShow {
           0% { left: 84vw; top: 82vh; scale: 0.7; opacity: 0; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
           ${at(250)} { left: 84vw; top: 82vh; scale: 1; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
@@ -985,21 +986,25 @@ export default function AboutSection() {
           ${at(FIELD_TYPE_AT - 20)} { left: calc(50% + 30vw); top: calc(43vh + var(--field-h) / 2); scale: 0.8; opacity: 1; animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
           ${at(FIELD_TYPE_AT + 100)} { left: calc(50% + 30vw); top: calc(43vh + var(--field-h) / 2); scale: 1; opacity: 1; animation-timing-function: linear; }
           ${at(FIELD_TYPE_AT + FIELD_TYPE_MS + 450)} { left: calc(50% + 30vw); top: calc(43vh + var(--field-h) / 2); scale: 1; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
-          ${at(CYCLE_MS - 1000)} { left: 72vw; top: 30vh; scale: 1; opacity: 1; animation-timing-function: linear; }
-          100% { left: 72vw; top: 30vh; scale: 1; opacity: 1; }
+          ${at(CYCLE_MS - 1000)} { left: 82vw; top: 63vh; scale: 1; opacity: 1; animation-timing-function: linear; }
+          ${at(CYCLE_MS - 270)} { left: 82vw; top: 63vh; scale: 1; opacity: 1; animation-timing-function: linear; }
+          ${at(CYCLE_MS - 220)} { left: 82vw; top: 63vh; scale: 0.8; opacity: 1; animation-timing-function: linear; }
+          ${at(CYCLE_MS - 80)} { left: 82vw; top: 63vh; scale: 0.8; opacity: 1; animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+          ${at(CYCLE_MS - 20)} { left: 82vw; top: 63vh; scale: 1; opacity: 1; animation-timing-function: linear; }
+          100% { left: 82vw; top: 63vh; scale: 1; opacity: 1; }
         }
+        /* after the click the cursor glides out past the right edge of the viewport, out of sight */
         @keyframes bpCursorOut {
-          0% { left: 72vw; top: 30vh; scale: 1; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
-          70% { left: 86vw; top: 82vh; scale: 1; opacity: 1; animation-timing-function: linear; }
-          85% { left: 86vw; top: 82vh; scale: 1; opacity: 0; }
-          100% { left: 86vw; top: 82vh; scale: 1; opacity: 0; }
+          0% { left: 82vw; top: 63vh; scale: 1; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+          78% { left: 106vw; top: 66vh; scale: 1; opacity: 1; animation-timing-function: linear; }
+          100% { left: 106vw; top: 66vh; scale: 1; opacity: 0; }
         }
         /* the big Figma-style text box: the cursor drags it open from its top-left corner to its
            bottom-right corner (1.2 s → 1.76 s, width and height grow together with the drag),
            releases (handles + TEXT tag pop in), clicks inside (2.4 s → caret starts blinking) and
            the greeting types itself in from 2.54 s to ~3.7 s; the finished sentence then stays
-           only ~2.5 s before the reverse starts at BUILD_MS + HOLD_MS = 6.2 s. Reverse: the text
-           untypes, the box fades/collapses. */
+           ~2.5 s. At BUILD_MS + HOLD_MS = 6.2 s the cursor (which stepped aside) clicks and the
+           reverse starts: the text untypes, the box fades/collapses, the cursor leaves the screen. */
         .bp-field { display: none; }
         @media (hover: hover) and (pointer: fine) and (min-width: 640px) {
           .bp-field {
