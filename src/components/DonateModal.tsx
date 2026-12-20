@@ -26,13 +26,15 @@ type Rect = { x0: number; y0: number; x1: number; y1: number };
 
 const THANKS_MIN_MS = 5000; // closing stays locked for 5 s (gifs only); then the bottom hint appears
 const FINALE_OUT_MS = 860; // gifs pop down (staggered) + layer fades before the state resets
-const PANEL_OUT_MS = 380; // payment panel shrink/fade when a finale takes over
+const PANEL_OUT_MS = 500; // payment panel shrink/fade when a finale takes over
 
 const COPY = {
   pl: {
     dialogLabel: "Wesprzyj projekt",
     closeBtn: "Zamknij",
-    title: "WESPRZYJ — WYBIERZ METODĘ",
+    title: "WESPRZYJ",
+    stripeAria: "Wesprzyj przez Stripe (karta, Apple Pay, Google Pay) — otwiera się w nowej karcie",
+    paypalAria: "Wesprzyj przez PayPal — otwiera się w nowej karcie",
     note: "Dzięki za wsparcie! c:",
     clickedHint: "Dokończ płatność w nowej karcie, a potem wróć tutaj i zamknij to okno.",
     thanksHead: "O JA!!! DZIĘKI BARDZO :O",
@@ -41,7 +43,9 @@ const COPY = {
   en: {
     dialogLabel: "Support the project",
     closeBtn: "Close",
-    title: "SUPPORT — CHOOSE METHOD",
+    title: "SUPPORT",
+    stripeAria: "Support via Stripe (card, Apple Pay, Google Pay) — opens in a new tab",
+    paypalAria: "Support via PayPal — opens in a new tab",
     note: "Thanks for your support! c:",
     clickedHint: "Finish the payment in the new tab, then come back here and close this window.",
     thanksHead: "OH WOW!!! THANK YOU SO MUCH :O",
@@ -231,6 +235,8 @@ export default function DonateModal({ open, onClose, variant = "desktop" }: { op
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const panelTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ghostTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
 
   const finish = useCallback(() => {
     if (closeTimer.current) {
@@ -256,6 +262,10 @@ export default function DonateModal({ open, onClose, variant = "desktop" }: { op
     setPrevGifs([]);
     setGhosts([]);
     onClose();
+    // return keyboard focus to the button that opened the modal
+    const opener = openerRef.current;
+    openerRef.current = null;
+    if (opener && typeof opener.focus === "function") opener.focus({ preventScroll: true });
   }, [onClose]);
 
   // finale screens do not vanish: gifs pop down one after another, then the layer fades and resets
@@ -299,7 +309,9 @@ export default function DonateModal({ open, onClose, variant = "desktop" }: { op
         if (!panel) return;
         next = makeSpots(HYPE_GIFS, panel.getBoundingClientRect(), vw, vh);
       } else {
-        next = phase === "thanks" ? makeScatter(HAPPY_GIFS, vw, vh, vw < 640 ? 156 : 190) : makeScatter(SAD_GIFS, vw, vh, 56);
+        // keep the bottom caption strip proportional on short viewports (landscape phones)
+        const reserve = (base: number) => Math.round(Math.min(base, vh * 0.3));
+        next = phase === "thanks" ? makeScatter(HAPPY_GIFS, vw, vh, reserve(vw < 640 ? 128 : 190)) : makeScatter(SAD_GIFS, vw, vh, 56);
         // keep tilt + pop timing of slots that already exist so nothing snaps while morphing
         next.forEach((s, i) => {
           const old = spotsRef.current[i];
@@ -336,15 +348,49 @@ export default function DonateModal({ open, onClose, variant = "desktop" }: { op
     return () => clearTimeout(id);
   }, [open, phase]);
 
-  // Esc follows the same rules as clicking
+  // Esc follows the same rules as clicking; Tab stays inside the dialog while it is open
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") requestClose();
+      if (e.key === "Escape") {
+        requestClose();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const layer = layerRef.current;
+      if (!layer) return;
+      const focusables = [...layer.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter(
+        (el) => el.offsetParent !== null || el === document.activeElement
+      );
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || !layer.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !layer.contains(active))) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, requestClose]);
+
+  // move keyboard focus into the dialog on open (and remember who opened it)
+  useEffect(() => {
+    if (!open) return;
+    const active = document.activeElement;
+    openerRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
+    const id = requestAnimationFrame(() => {
+      const layer = layerRef.current;
+      if (!layer) return;
+      const target = layer.querySelector<HTMLElement>(".donate-panel a[href], .donate-panel button") ?? layer;
+      target.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [open]);
 
   // safety: drop pending timers if the component goes away mid-animation
   useEffect(
@@ -360,7 +406,9 @@ export default function DonateModal({ open, onClose, variant = "desktop" }: { op
 
   return (
     <div
-      className={`donate-layer ${variant === "desktop" ? "hidden sm:flex" : "flex sm:hidden"} items-center justify-center p-4`}
+      ref={layerRef}
+      tabIndex={-1}
+      className={`donate-layer ${variant === "desktop" ? "hidden sm:flex" : "flex sm:hidden"} p-3 outline-none sm:p-4`}
       data-phase={phase}
       data-ready={thanksReady}
       data-closing={closing}
@@ -395,39 +443,65 @@ export default function DonateModal({ open, onClose, variant = "desktop" }: { op
         <div
           ref={panelRef}
           data-leaving={panelLeaving}
-          className="donate-panel relative z-10 w-full max-w-[520px] max-h-[90vh] overflow-auto border border-[#27272a] bg-[#0f0f10] rounded-[12px] overflow-hidden"
+          className="donate-panel relative z-10 max-h-[78vh] w-full max-w-[460px] overflow-y-auto rounded-[16px] border border-[#8b5cf6]/30 bg-[#0f0f10] shadow-[0_0_90px_-28px_rgba(139,92,246,0.6),0_34px_80px_-28px_rgba(0,0,0,0.95)] sm:max-h-[90vh]"
         >
-          <div className="flex items-center justify-between border-b border-[#27272a] bg-[#18181b] px-4 py-3">
-            <span className="text-[11px] font-mono tracking-widest text-zinc-400">{c.title}</span>
-            <button onClick={requestClose} className="text-zinc-500 hover:text-white text-[18px] leading-none px-1" aria-label={c.closeBtn}>
+          {/* accent hairline + soft violet bloom in the corner */}
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#8b5cf6] to-transparent" />
+          <div aria-hidden className="pointer-events-none absolute -left-20 -top-24 h-56 w-56 rounded-full bg-[#8b5cf6]/15 blur-3xl" />
+
+          <div className="relative flex items-center justify-between gap-3 border-b border-[#27272a] px-4 py-3 sm:px-5 sm:py-3.5">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span aria-hidden className="relative flex h-2 w-2 shrink-0">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#8b5cf6] opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#8b5cf6]" />
+              </span>
+              <span className="truncate font-mono text-[11px] font-bold tracking-[0.22em] text-zinc-200">{c.title}</span>
+            </div>
+            <button
+              onClick={requestClose}
+              aria-label={c.closeBtn}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-[#27272a] bg-[#09090b] text-[18px] leading-none text-zinc-400 transition-colors hover:border-[#8b5cf6]/60 hover:bg-[#18181b] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8b5cf6]/60 sm:h-9 sm:w-9"
+            >
               ×
             </button>
           </div>
-          <div className="grid gap-2.5 p-3">
+
+          <div className="relative grid gap-2.5 p-4 sm:gap-3 sm:p-5">
+            {/* 01 · Stripe — card / Apple Pay / Google Pay */}
             <a
               href="https://donate.stripe.com/5kQ5kDfGIbj18C4b4Qao801"
               target="_blank"
               rel="noopener noreferrer"
+              aria-label={c.stripeAria}
               onClick={() => setAttempted(true)}
-              className="flex flex-col items-center justify-center border border-[#27272a] bg-[#09090b] hover:border-[#8b5cf6]/40 hover:bg-[#18181b] py-5 px-3 transition-colors group"
+              className="group flex flex-col items-center justify-center rounded-[12px] border border-[#27272a] bg-gradient-to-b from-[#151518] to-[#0c0c0f] px-3 py-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#8b5cf6]/55 hover:shadow-[0_12px_36px_-16px_rgba(139,92,246,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8b5cf6]/60"
             >
-              <div className="flex items-center justify-center gap-2 sm:gap-3 flex-wrap w-full">
-                <span className="inline-flex items-center justify-center rounded-[10px] bg-white px-5 py-2 h-[46px] flex-1 min-w-[92px] max-w-[120px]"><span className="text-[18px] font-bold tracking-tight text-black leading-none">{"\uF8FF Pay"}</span></span>
-                <span className="inline-flex items-center justify-center rounded-[10px] bg-white px-5 py-2 h-[46px] flex-1 min-w-[92px] max-w-[120px] gap-0.5"><span className="text-[18px] font-bold tracking-tight leading-none"><span className="text-[#4285F4]">G</span><span className="text-black"> Pay</span></span></span>
-                <span className="inline-flex items-center justify-center rounded-[10px] bg-white px-4 py-2 h-[46px] flex-1 min-w-[92px] max-w-[120px]"><svg width="28" height="18" viewBox="0 0 20 14" fill="none" className="shrink-0"><rect x="0.5" y="0.5" width="19" height="13" rx="2" stroke="black" strokeOpacity="0.15" /><rect x="1" y="4.5" width="18" height="3" fill="black" /><rect x="2.5" y="9.8" width="6" height="3" rx="0.7" fill="black" fillOpacity="0.12" /></svg></span>
-              </div>
+              <span className="flex w-full flex-wrap items-center justify-center gap-2 sm:gap-3">
+                <span className="inline-flex h-[42px] min-w-[84px] max-w-[140px] flex-1 items-center justify-center rounded-[10px] bg-white px-4 py-2 shadow-[0_6px_18px_-8px_rgba(0,0,0,0.8)] transition-transform duration-200 group-hover:scale-[1.03] sm:h-[46px] sm:min-w-[92px] sm:px-5"><span className="text-[17px] font-bold leading-none tracking-tight text-black sm:text-[18px]">{"\uF8FF Pay"}</span></span>
+                <span className="inline-flex h-[42px] min-w-[84px] max-w-[140px] flex-1 items-center justify-center gap-0.5 rounded-[10px] bg-white px-4 py-2 shadow-[0_6px_18px_-8px_rgba(0,0,0,0.8)] transition-transform duration-200 group-hover:scale-[1.03] sm:h-[46px] sm:min-w-[92px] sm:px-5"><span className="text-[17px] font-bold leading-none tracking-tight sm:text-[18px]"><span className="text-[#4285F4]">G</span><span className="text-black"> Pay</span></span></span>
+                <span className="inline-flex h-[42px] min-w-[84px] max-w-[140px] flex-1 items-center justify-center rounded-[10px] bg-white px-4 py-2 shadow-[0_6px_18px_-8px_rgba(0,0,0,0.8)] transition-transform duration-200 group-hover:scale-[1.03] sm:h-[46px] sm:min-w-[92px]"><svg width="28" height="18" viewBox="0 0 20 14" fill="none" className="shrink-0"><rect x="0.5" y="0.5" width="19" height="13" rx="2" stroke="black" strokeOpacity="0.15" /><rect x="1" y="4.5" width="18" height="3" fill="black" /><rect x="2.5" y="9.8" width="6" height="3" rx="0.7" fill="black" fillOpacity="0.12" /></svg></span>
+              </span>
             </a>
+
+            {/* 02 · PayPal */}
             <a
               href="https://paypal.me/OlivierLehner2006"
               target="_blank"
               rel="noopener noreferrer"
+              aria-label={c.paypalAria}
               onClick={() => setAttempted(true)}
-              className="flex flex-col items-center justify-center border border-[#27272a] bg-[#09090b] hover:border-[#8b5cf6]/40 hover:bg-[#18181b] py-5 px-3 transition-colors group"
+              className="group flex flex-col items-center justify-center rounded-[12px] border border-[#27272a] bg-gradient-to-b from-[#151518] to-[#0c0c0f] px-3 py-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#8b5cf6]/55 hover:shadow-[0_12px_36px_-16px_rgba(139,92,246,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8b5cf6]/60"
             >
-              <span className="inline-flex items-center justify-center rounded-[10px] bg-white px-8 py-2 h-[46px] w-full max-w-[260px]"><span className="text-[18px] font-bold italic tracking-tight leading-none"><span className="text-[#003087]">Pay</span><span className="text-[#009CDE]">Pal</span></span></span>
+              <span className="inline-flex h-[42px] w-full max-w-[260px] items-center justify-center rounded-[10px] bg-white px-8 py-2 shadow-[0_6px_18px_-8px_rgba(0,0,0,0.8)] transition-transform duration-200 group-hover:scale-[1.03] sm:h-[46px]"><span className="text-[17px] font-bold italic leading-none tracking-tight sm:text-[18px]"><span className="text-[#003087]">Pay</span><span className="text-[#009CDE]">Pal</span></span></span>
             </a>
-            {attempted && <p className="text-[10px] font-mono leading-relaxed text-[#a78bfa] px-1 text-center">{c.clickedHint}</p>}
-            <p className="text-[10px] font-mono leading-relaxed text-zinc-600 px-1 text-center">{c.note}</p>
+
+            {attempted && (
+              <p className="rounded-[10px] border border-[#8b5cf6]/30 bg-[#8b5cf6]/10 px-3 py-2 text-center font-mono text-[11px] leading-4 text-[#c4b5fd]">
+                {c.clickedHint}
+              </p>
+            )}
+
+            <p className="pt-0.5 text-center font-mono text-[10px] tracking-[0.06em] text-zinc-500">{c.note}</p>
           </div>
         </div>
       )}
