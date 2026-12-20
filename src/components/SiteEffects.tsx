@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { maxScroll, scrollGoal, smoothWheelBy } from "@/lib/scroll";
+import { isScrollAnimating, maxScroll, scrollGoal, smoothWheelBy, syncScrollFromNative } from "@/lib/scroll";
 
 const FINE = "(hover: hover) and (pointer: fine)";
 const REDUCE = "(prefers-reduced-motion: reduce)";
@@ -56,13 +56,20 @@ export default function SiteEffects() {
       else window.removeEventListener("wheel", onWheel);
     };
 
+    // native scrolls (keyboard, scrollbar drag, anchors, find-in-page) re-sync the controller
+    const onScroll = () => {
+      if (!isScrollAnimating()) syncScrollFromNative();
+    };
+
     update();
     fine.addEventListener("change", update);
     reduce.addEventListener("change", update);
+    window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       fine.removeEventListener("change", update);
       reduce.removeEventListener("change", update);
       window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("scroll", onScroll);
     };
   }, []);
 

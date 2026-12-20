@@ -62,21 +62,24 @@ export default function ScrollRuler() {
 
     let cur = window.scrollY;
     let thumbH = THUMB_MIN;
+    let span = track.clientHeight;
+    let max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    let travel = 1;
     let prevPct = -1;
     let last = 0;
 
     const measure = () => {
-      const span = track.clientHeight;
+      span = track.clientHeight;
       const vh = window.innerHeight || 1;
       const docH = Math.max(document.documentElement.scrollHeight, vh + 1);
+      max = Math.max(1, docH - vh);
       thumbH = Math.max(THUMB_MIN, Math.min(span, (vh / docH) * span));
+      travel = Math.max(1, span - thumbH);
       thumb.style.height = `${thumbH.toFixed(1)}px`;
     };
 
+    // runs on every scroll frame: uses cached geometry only, no layout reads
     const draw = (y: number) => {
-      const span = track.clientHeight;
-      const travel = Math.max(1, span - thumbH);
-      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       const f = Math.max(0, Math.min(1, y / max));
       thumb.style.transform = `translate3d(0, ${(f * travel).toFixed(2)}px, 0)`;
       const pct = Math.round(f * 100);

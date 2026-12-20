@@ -62,13 +62,10 @@ function tick(now: number) {
 
   if (!state.wheel) return;
 
-  // Something else scrolled (keyboard, anchor, find-in-page, browser UI): adopt that position.
-  if (Math.abs(window.scrollY - state.lastApplied) > 1.5) {
-    state.current = state.goal = window.scrollY;
-    state.wheel = false;
-    return;
-  }
-
+  // NOTE: never compare window.scrollY with the last value we wrote here — Safari reports the
+  // scroll offset asynchronously (a frame late), so that check aborted the lerp after one frame and
+  // made wheel scrolling stutter in steps. Foreign scrolls (keyboard, anchor, ruler drag) are
+  // picked up through `syncScrollFromNative()` from a passive scroll listener instead.
   const k = 1 - Math.exp(-dt / WHEEL_TAU);
   state.current += (state.goal - state.current) * k;
   if (Math.abs(state.goal - state.current) < STOP_EPS) {
@@ -96,6 +93,16 @@ export function smoothWheelBy(dy: number) {
   }
   state.goal = clampScroll(state.goal + dy);
   if (!state.raf) state.raf = requestAnimationFrame(tick);
+}
+
+/** True while a wheel lerp or a glide is driving the scroll position. */
+export function isScrollAnimating() {
+  return state.raf !== 0 || state.wheel || state.jump !== null;
+}
+
+/** Adopt a scroll position that was changed outside the controller (keyboard, anchor, drag…). */
+export function syncScrollFromNative() {
+  state.current = state.goal = state.lastApplied = window.scrollY;
 }
 
 /** Stop any wheel lerp / glide in progress (e.g. when the ruler thumb is grabbed). */
