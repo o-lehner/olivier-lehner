@@ -51,7 +51,7 @@ export default function FeedbackSection({ appSlug, appName }: { appSlug: string;
   }
 
   return (
-    <section className="mt-6">
+    <section data-reveal className="mt-6">
       <div className="flex items-center gap-3 mb-3">
         <h2 className="font-mono font-bold tracking-widest text-[11px] text-zinc-300">{tr("feedbackTitle")}</h2>
         <span className="h-px flex-1 bg-[#27272a]" />

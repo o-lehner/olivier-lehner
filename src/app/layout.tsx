@@ -4,6 +4,8 @@ import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { LanguageProvider } from "@/lib/i18n";
+import SiteEffects from "@/components/SiteEffects";
+import ScrollRuler from "@/components/ScrollRuler";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -87,7 +89,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <LanguageProvider>
           {/* opencode-like centered column with side borders */}
-          <div className="mx-auto w-full max-w-[1080px] min-h-screen flex flex-col bg-[#09090b] border-x border-[#1f1f23] shadow-[0_0_0_1px_rgba(0,0,0,1)] overflow-x-hidden">
+          <div className="mx-auto w-full max-w-[1080px] min-h-screen flex flex-col bg-[#09090b] border-x border-[#1f1f23] shadow-[0_0_0_1px_rgba(0,0,0,1)] overflow-x-clip">
             <Header />
             <div className="flex-1 flex flex-col pb-[60px] sm:pb-0">{children}</div>
             <Footer />
@@ -95,6 +97,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <div className="mx-auto max-w-[1080px] px-4 sm:px-6 py-6 text-[11px] font-mono tracking-wide text-zinc-500">© 2026 <a href="https://www.linkedin.com/in/olivier-lehner/" target="_blank" rel="noopener noreferrer">OLIVIER LEHNER</a></div>
             </div>
           </div>
+          {/* site-wide behaviour: Lenis-like smooth wheel + reveal-on-scroll + right-edge ruler scrollbar */}
+          <SiteEffects />
+          <ScrollRuler />
+          <noscript>
+            <style>{`[data-reveal]{opacity:1!important;transform:none!important;filter:none!important;animation:none!important}`}</style>
+          </noscript>
         </LanguageProvider>
       </body>
     </html>
