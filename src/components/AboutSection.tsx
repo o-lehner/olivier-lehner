@@ -29,7 +29,7 @@ const EXIT_MS = 2800; // reverse: labels untype, lines retract, boxes slide out 
 const BUILD_TAIL = 1800; // time left for the last box to finish its own draw + typing
 const EXIT_TAIL = 1600; // time left for the first-to-leave box to unwind
 const FIELD_AT = 1200; // ms into the cursor timeline (BUILD_MS + HOLD_MS = 6.2 s): cursor presses and starts dragging the box open
-const FIELD_TYPE_AT = 2540; // ms: the cursor has clicked inside the box and the greeting starts typing
+const FIELD_TYPE_AT = 2580; // ms: the cursor clicked inside the box (2.4–2.56 s), the caret appears and typing starts
 const FIELD_TYPE_MS = 1150; // how long the greeting takes to type itself into the field
 const CYCLE_MS = BUILD_MS + HOLD_MS; // the cursor's animation spans build + hold (6.2 s)
 const at = (ms: number) => `${((ms / CYCLE_MS) * 100).toFixed(3)}%`; // ms → keyframe percentage on the cursor timeline
@@ -971,9 +971,10 @@ export default function AboutSection() {
         /* cursor timeline = BUILD_MS + HOLD_MS (6.2 s), keyed in real milliseconds so it stays locked
            to the text field: glide in (0.25 s) · reach the top-left corner of the future box
            (1.05 s) · press (1.2 s) and drag the rectangle open to its bottom-right corner (1.76 s) ·
-           release (1.92 s) · glide inside the box (2.32 s) and click (2.4–2.64 s) · stay while the
-           greeting types itself in (done ~3.69 s) · step aside to (82vw, 63vh) (4.14–5.2 s) · click there
-           (5.93–6.18 s, the click closes the box and starts the reverse) · exit: glide off the right edge */
+           release (1.92 s) · glide inside the box (2.32 s) and click it (press 2.4 s, release 2.66 s
+           — only now the caret appears and typing starts) · while the text types itself in, the
+           cursor steps aside to (82vw, 63vh) (2.74–3.64 s) · the finished text stays ~2.5 s ·
+           cursor clicks there (5.93–6.18 s; the click closes the box and starts the reverse) */
         @keyframes bpCursorShow {
           0% { left: 84vw; top: 82vh; scale: 0.7; opacity: 0; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
           ${at(250)} { left: 84vw; top: 82vh; scale: 1; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
@@ -981,12 +982,12 @@ export default function AboutSection() {
           ${at(FIELD_AT)} { left: calc(50% - var(--field-w) / 2); top: 43vh; scale: 0.85; opacity: 1; animation-timing-function: linear; }
           ${at(FIELD_AT + 560)} { left: calc(50% + var(--field-w) / 2); top: calc(43vh + var(--field-h)); scale: 0.85; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
           ${at(FIELD_AT + 720)} { left: calc(50% + var(--field-w) / 2); top: calc(43vh + var(--field-h)); scale: 1; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
-          ${at(FIELD_TYPE_AT - 80)} { left: calc(50% + 30vw); top: calc(43vh + var(--field-h) / 2); scale: 1; opacity: 1; animation-timing-function: linear; }
-          ${at(FIELD_TYPE_AT - 140)} { left: calc(50% + 30vw); top: calc(43vh + var(--field-h) / 2); scale: 0.8; opacity: 1; animation-timing-function: linear; }
-          ${at(FIELD_TYPE_AT - 20)} { left: calc(50% + 30vw); top: calc(43vh + var(--field-h) / 2); scale: 0.8; opacity: 1; animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
-          ${at(FIELD_TYPE_AT + 100)} { left: calc(50% + 30vw); top: calc(43vh + var(--field-h) / 2); scale: 1; opacity: 1; animation-timing-function: linear; }
-          ${at(FIELD_TYPE_AT + FIELD_TYPE_MS + 450)} { left: calc(50% + 30vw); top: calc(43vh + var(--field-h) / 2); scale: 1; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
-          ${at(CYCLE_MS - 1000)} { left: 82vw; top: 63vh; scale: 1; opacity: 1; animation-timing-function: linear; }
+          ${at(FIELD_TYPE_AT - 260)} { left: calc(50% + 30vw); top: calc(43vh + var(--field-h) / 2); scale: 1; opacity: 1; animation-timing-function: linear; }
+          ${at(FIELD_TYPE_AT - 180)} { left: calc(50% + 30vw); top: calc(43vh + var(--field-h) / 2); scale: 0.8; opacity: 1; animation-timing-function: linear; }
+          ${at(FIELD_TYPE_AT - 40)} { left: calc(50% + 30vw); top: calc(43vh + var(--field-h) / 2); scale: 0.8; opacity: 1; animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+          ${at(FIELD_TYPE_AT + 80)} { left: calc(50% + 30vw); top: calc(43vh + var(--field-h) / 2); scale: 1; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+          ${at(FIELD_TYPE_AT + 160)} { left: calc(50% + 30vw); top: calc(43vh + var(--field-h) / 2); scale: 1; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+          ${at(FIELD_TYPE_AT + 1060)} { left: 82vw; top: 63vh; scale: 1; opacity: 1; animation-timing-function: linear; }
           ${at(CYCLE_MS - 270)} { left: 82vw; top: 63vh; scale: 1; opacity: 1; animation-timing-function: linear; }
           ${at(CYCLE_MS - 220)} { left: 82vw; top: 63vh; scale: 0.8; opacity: 1; animation-timing-function: linear; }
           ${at(CYCLE_MS - 80)} { left: 82vw; top: 63vh; scale: 0.8; opacity: 1; animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
@@ -1002,8 +1003,9 @@ export default function AboutSection() {
         /* the big Figma-style text box: the cursor drags it open from its top-left corner to its
            bottom-right corner (1.2 s → 1.76 s, width and height grow together with the drag),
            releases (handles + TEXT tag pop in), clicks inside (2.4 s → caret starts blinking) and
-           the greeting types itself in from 2.54 s to ~3.7 s; the finished sentence then stays
-           ~2.5 s. At BUILD_MS + HOLD_MS = 6.2 s the cursor (which stepped aside) clicks and the
+           the caret appears only once the cursor has clicked inside (2.58 s) and the greeting types
+           itself in from 2.58 s to ~3.73 s while the cursor steps aside; the finished sentence then
+           stays ~2.5 s. At BUILD_MS + HOLD_MS = 6.2 s the cursor (waiting aside) clicks and the
            reverse starts: the text untypes, the box fades/collapses, the cursor leaves the screen. */
         .bp-field { display: none; }
         @media (hover: hover) and (pointer: fine) and (min-width: 640px) {
@@ -1080,7 +1082,7 @@ export default function AboutSection() {
             margin-left: 2px;
             background: #c4b5fd;
             opacity: 0;
-            animation: bpCaret 1s step-end ${FIELD_AT + 1200}ms infinite;
+            animation: bpCaret 1s step-end ${FIELD_TYPE_AT}ms infinite;
           }
           .bp-field .bp-handle { animation: bpHandleIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) ${FIELD_AT + 740}ms both; }
           .bp-chrome[data-phase="exit"] .bp-field[data-on="true"] .bp-handle {
