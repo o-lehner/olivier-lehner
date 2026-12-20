@@ -292,24 +292,41 @@ export default function AboutSection() {
     const frame = frameRef.current;
     if (!frame) return;
     let raf = 0;
+    let top = 0;
+    let height = 1;
+    let geometryDirty = true;
+    // layout is measured only when it may have changed (resize / content resize), never per scroll frame
+    const measure = () => {
+      const rect = frame.getBoundingClientRect();
+      top = rect.top + window.scrollY;
+      height = rect.height || 1;
+      geometryDirty = false;
+    };
     const update = () => {
       raf = 0;
-      const rect = frame.getBoundingClientRect();
+      if (geometryDirty) measure();
       const vh = window.innerHeight || 1;
-      const center = rect.top + rect.height / 2;
-      const p = Math.max(-1, Math.min(1, (center - vh / 2) / (vh / 2 + rect.height / 2)));
+      const center = top + height / 2 - window.scrollY;
+      const p = Math.max(-1, Math.min(1, (center - vh / 2) / (vh / 2 + height / 2)));
       frame.style.setProperty("--about-shift", `${(p * 6).toFixed(2)}px`);
     };
     const schedule = () => {
       if (!raf) raf = requestAnimationFrame(update);
     };
+    const invalidate = () => {
+      geometryDirty = true;
+      schedule();
+    };
     update();
     window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
+    window.addEventListener("resize", invalidate);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(invalidate) : null;
+    ro?.observe(document.body);
     return () => {
       if (raf) cancelAnimationFrame(raf);
       window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
+      window.removeEventListener("resize", invalidate);
+      ro?.disconnect();
     };
   }, []);
 
