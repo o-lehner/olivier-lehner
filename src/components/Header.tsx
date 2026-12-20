@@ -10,7 +10,7 @@ export default function Header() {
   const tr = (k: keyof typeof t) => t[k][lang];
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-[#27272a] bg-[#09090b]/90 backdrop-blur">
+      <header className="sticky top-0 z-50 border-b border-[#27272a] bg-[#09090b]/95">
         {/* mobile: logo centered big, desktop: more inset original */}
         <div className="mx-auto max-w-[1080px] px-6 sm:px-8 lg:px-10 h-[64px] sm:h-[80px] flex items-center justify-center sm:justify-between gap-4 overflow-hidden">
           <Link href="/" className="flex items-center justify-center sm:justify-start shrink-0 group">

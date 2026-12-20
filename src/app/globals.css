@@ -67,26 +67,43 @@ html, body, button, input, a, p, h1, h2, h3, h4, span, div {
 }
 
 /* ── scroll reveal ─────────────────────────────────────────────────────────────
-   [data-reveal] starts hidden (fade + rise + blur + slight scale) and SiteEffects adds
-   .is-in once the element crosses 85% of the viewport; keyframes (not transition) so
-   elements keep their own hover transitions. Deliberately pronounced so the reveal and
-   the smoothness of the scroll read clearly. Reduced motion shows everything at once. */
+   [data-reveal] starts hidden (fade + rise + slight scale) and SiteEffects adds .is-in once
+   the element crosses 85% of the viewport; keyframes (not transition) so elements keep their
+   own hover transitions. Compositor-only (opacity + transform); the blur is reserved for small
+   text-only blocks via [data-reveal="blur"] — blurring big cards/images every frame was the
+   main cause of stuttery scrolling. Deliberately pronounced so the reveal still reads clearly. */
 [data-reveal] {
   opacity: 0;
-  transform: translate3d(0, 60px, 0) scale(0.965);
-  filter: blur(14px);
+  transform: translate3d(0, 56px, 0) scale(0.94);
 }
 [data-reveal].is-in {
   opacity: 1;
   transform: none;
-  filter: none;
-  animation: revealIn 1.05s cubic-bezier(0.16, 1, 0.3, 1) var(--rd, 0ms) both;
+  animation: revealIn 1s cubic-bezier(0.16, 1, 0.3, 1) var(--rd, 0ms) both;
 }
 @keyframes revealIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 60px, 0) scale(0.965);
-    filter: blur(14px);
+    transform: translate3d(0, 56px, 0) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* optional soft blur for small text-only blocks (hero headline, JSON box, filter bar, gallery label) */
+[data-reveal="blur"] {
+  filter: blur(10px);
+}
+[data-reveal="blur"].is-in {
+  filter: none;
+  animation-name: revealInBlur;
+}
+@keyframes revealInBlur {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 56px, 0) scale(0.94);
+    filter: blur(10px);
   }
   to {
     opacity: 1;
@@ -144,32 +161,16 @@ html, body, button, input, a, p, h1, h2, h3, h4, span, div {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background-color: color-mix(in srgb, #09090b 45%, transparent);
-  -webkit-backdrop-filter: blur(9px);
-  backdrop-filter: blur(9px);
-  -webkit-mask-image: linear-gradient(
+  /* plain gradient veil (no backdrop-filter: a fixed blurred strip over scrolling content costs a
+     re-blur every frame on GPU-limited machines) */
+  background: linear-gradient(
     to left,
-    black 40%,
-    rgba(0, 0, 0, 0.745) 47.5%,
-    rgba(0, 0, 0, 0.53) 55%,
-    rgba(0, 0, 0, 0.357) 62.5%,
-    rgba(0, 0, 0, 0.22) 70%,
-    rgba(0, 0, 0, 0.118) 77.5%,
-    rgba(0, 0, 0, 0.047) 85%,
-    rgba(0, 0, 0, 0.01) 92.5%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to left,
-    black 40%,
-    rgba(0, 0, 0, 0.745) 47.5%,
-    rgba(0, 0, 0, 0.53) 55%,
-    rgba(0, 0, 0, 0.357) 62.5%,
-    rgba(0, 0, 0, 0.22) 70%,
-    rgba(0, 0, 0, 0.118) 77.5%,
-    rgba(0, 0, 0, 0.047) 85%,
-    rgba(0, 0, 0, 0.01) 92.5%,
-    transparent 100%
+    rgba(5, 5, 7, 0.96) 0%,
+    rgba(5, 5, 7, 0.9) 38%,
+    rgba(5, 5, 7, 0.62) 55%,
+    rgba(5, 5, 7, 0.3) 72%,
+    rgba(5, 5, 7, 0.1) 86%,
+    rgba(5, 5, 7, 0) 100%
   );
 }
 .ruler-track {

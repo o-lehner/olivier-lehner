@@ -471,7 +471,7 @@ export default function AboutSection() {
     >
       <div
         className={`about-reveal flex items-center gap-3 mb-3 transition-all duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          inView ? "opacity-100 translate-y-0 blur-[0px]" : "opacity-0 translate-y-8 blur-[10px]"
+          inView ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10"
         }`}
       >
         <h2 id="about-heading" className="font-mono font-bold tracking-widest text-[11px] text-zinc-300">
@@ -483,7 +483,7 @@ export default function AboutSection() {
 
       <div
         className={`about-reveal relative overflow-hidden border border-[#27272a] bg-[#0f0f10] p-5 sm:p-6 lg:p-7 transition-all duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          inView ? "opacity-100 translate-y-0 blur-[0px]" : "opacity-0 translate-y-14 blur-[12px]"
+          inView ? "opacity-100 translate-y-0" : "opacity-0 translate-y-16"
         }`}
         style={{ transitionDelay: inView ? "120ms" : "0ms" }}
       >
@@ -549,7 +549,7 @@ export default function AboutSection() {
 
           <div
             className={`about-reveal min-w-0 text-center sm:text-left transition-all duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-              inView ? "opacity-100 translate-y-0 blur-[0px]" : "opacity-0 translate-y-10 blur-[10px]"
+              inView ? "opacity-100 translate-y-0" : "opacity-0 translate-y-12"
             }`}
             style={{ transitionDelay: inView ? "260ms" : "0ms" }}
           >
