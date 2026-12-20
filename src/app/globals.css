@@ -273,3 +273,302 @@ html, body, button, input, a, p, h1, h2, h3, h4, span, div {
     transition: none;
   }
 }
+
+/* ── donate modal: reaction gifs around the panel, smooth morph into thank-you / sad finales ── */
+.donate-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+}
+.donate-layer[data-phase="sad"],
+.donate-layer[data-phase="thanks"][data-ready="true"] {
+  cursor: pointer;
+}
+.donate-layer[data-closing="true"] {
+  pointer-events: none;
+  cursor: default;
+  animation: donateFinaleOut 0.5s ease 0.14s both;
+}
+@keyframes donateFinaleOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* backdrop: dim + blur around the panel; blends smoothly to greyscale (sad) or a violet glow (thanks) */
+.donate-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-color: rgba(0, 0, 0, 0.7);
+  -webkit-backdrop-filter: blur(4px) grayscale(0) brightness(1) contrast(1) saturate(1);
+  backdrop-filter: blur(4px) grayscale(0) brightness(1) contrast(1) saturate(1);
+  transition: background-color 0.55s ease, -webkit-backdrop-filter 0.55s ease, backdrop-filter 0.55s ease;
+}
+.donate-layer[data-phase="sad"] .donate-backdrop {
+  background-color: rgba(7, 7, 10, 0.62);
+  -webkit-backdrop-filter: blur(0px) grayscale(1) brightness(0.5) contrast(1.03) saturate(1);
+  backdrop-filter: blur(0px) grayscale(1) brightness(0.5) contrast(1.03) saturate(1);
+}
+.donate-layer[data-phase="thanks"] .donate-backdrop {
+  background-color: rgba(7, 7, 12, 0.82);
+  -webkit-backdrop-filter: blur(3px) grayscale(0) brightness(0.6) contrast(1) saturate(1.1);
+  backdrop-filter: blur(3px) grayscale(0) brightness(0.6) contrast(1) saturate(1.1);
+}
+.donate-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 38%, rgba(139, 92, 246, 0.26), rgba(139, 92, 246, 0) 62%);
+  transition: opacity 0.6s ease;
+}
+.donate-layer[data-phase="thanks"] .donate-glow {
+  opacity: 1;
+}
+
+.donate-scatter {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* one persistent gif slot: left/top/width transition, so the reaction gifs around the panel glide
+   and grow into the finale scatter instead of hard-swapping; old media crossfades into the new one */
+.donate-gif {
+  position: absolute;
+  display: block;
+  transition:
+    left 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--i, 0) * 22ms);
+}
+.donate-gif-in {
+  display: block;
+  animation: donateGifIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--delay, 0s) * 0.3) both;
+}
+.donate-gif-float {
+  position: relative;
+  display: block;
+  animation: donateFloat var(--dur, 3.6s) ease-in-out calc(var(--delay, 0s) * 0.5) infinite alternate;
+}
+.donate-gif-cur {
+  position: relative;
+  display: block;
+}
+.donate-gif[data-swap="true"] .donate-gif-cur {
+  animation: donateCurIn 0.55s ease both;
+}
+.donate-gif-prev {
+  position: absolute;
+  inset: 0;
+  display: block;
+  animation: donatePrevOut 0.5s ease both;
+}
+.donate-gif-prev img,
+.donate-gif-prev video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.donate-ghost {
+  transition: none;
+}
+.donate-ghost .donate-gif-in {
+  animation: none;
+}
+.donate-ghost .donate-gif-float {
+  animation: donateGhostOut 0.46s ease both;
+}
+@keyframes donateGhostOut {
+  from {
+    opacity: 1;
+    transform: scale(1) rotate(var(--rot, 0deg));
+  }
+  to {
+    opacity: 0;
+    transform: translateY(14px) scale(0.8) rotate(var(--rot, 0deg));
+  }
+}
+@keyframes donateCurIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes donatePrevOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes donateGifIn {
+  from {
+    opacity: 0;
+    transform: scale(0.35) rotate(calc(var(--rot, 0deg) * 2.2));
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(var(--rot, 0deg));
+  }
+}
+@keyframes donateFloat {
+  from {
+    transform: translate3d(calc(var(--dx, 4px) * -1), calc(var(--dy, 4px) * -1), 0) rotate(calc(var(--rot, 0deg) - 1.5deg));
+  }
+  to {
+    transform: translate3d(var(--dx, 4px), var(--dy, 4px), 0) rotate(calc(var(--rot, 0deg) + 1.5deg));
+  }
+}
+.donate-gif img,
+.donate-gif video {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  border-radius: 10px;
+  background: #0f0f10;
+  box-shadow: 0 18px 44px -14px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* payment panel: shrinks and fades away when a finale takes over, instead of vanishing */
+.donate-panel[data-leaving="true"] {
+  pointer-events: none;
+  animation: donatePanelOut 0.36s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+@keyframes donatePanelOut {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(18px) scale(0.92);
+  }
+}
+
+/* thank-you heading: visible from the start of the thank-you screen */
+.donate-thanks-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 48px;
+  z-index: 5;
+  padding: 0 16px;
+  text-align: center;
+  pointer-events: none;
+  animation: donateCaptionIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+}
+@keyframes donateCaptionIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.donate-thanks-head {
+  text-shadow: 0 0 34px rgba(139, 92, 246, 0.65), 0 4px 24px rgba(0, 0, 0, 0.85);
+}
+
+/* bottom hint: "click anywhere to exit" (sad: right away, thanks: only after 5 s) */
+.donate-bottom-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 18px;
+  z-index: 5;
+  padding: 0 16px;
+  text-align: center;
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(250, 250, 250, 0.72);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+  animation: donateHintFade 0.7s ease 0.25s both, donateHintBlink 1.8s ease-in-out 0.95s infinite;
+}
+@keyframes donateHintFade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 0.72;
+    transform: none;
+  }
+}
+@keyframes donateHintBlink {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* closing: gifs pop down one after another while the layer fades out */
+.donate-layer[data-closing="true"] .donate-gif-float {
+  animation: donateGifOut 0.52s cubic-bezier(0.45, 0, 0.75, 0.3) calc(var(--i, 0) * 26ms) both;
+}
+@keyframes donateGifOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(var(--rot, 0deg));
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 96px, 0) scale(0.5) rotate(calc(var(--rot, 0deg) + 14deg));
+  }
+}
+.donate-layer[data-closing="true"] .donate-thanks-caption,
+.donate-layer[data-closing="true"] .donate-bottom-hint {
+  animation: donateCaptionOut 0.28s ease both;
+}
+@keyframes donateCaptionOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .donate-gif,
+  .donate-backdrop,
+  .donate-glow {
+    transition: none !important;
+  }
+  .donate-gif-in,
+  .donate-gif-float,
+  .donate-gif-cur,
+  .donate-gif-prev,
+  .donate-ghost .donate-gif-float,
+  .donate-layer,
+  .donate-panel,
+  .donate-thanks-caption,
+  .donate-bottom-hint {
+    animation: none !important;
+  }
+}
