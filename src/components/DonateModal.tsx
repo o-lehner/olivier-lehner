@@ -21,7 +21,8 @@ import { HAPPY_GIFS, HYPE_GIFS, SAD_GIFS, type DonateGif } from "@/lib/donateGif
 type Phase = "idle" | "thanks" | "sad";
 type Variant = "desktop" | "mobile";
 
-type Spot = { gif: DonateGif; x: number; y: number; w: number; rot: number; dx: number; dy: number; dur: number; delay: number };
+type Flip = { id: number; dx: number; dy: number; s: number };
+type Spot = { gif: DonateGif; x: number; y: number; w: number; rot: number; dx: number; dy: number; dur: number; delay: number; flip?: Flip };
 type Rect = { x0: number; y0: number; x1: number; y1: number };
 
 const THANKS_MIN_MS = 5000; // closing stays locked for 5 s (gifs only); then the bottom hint appears
@@ -33,7 +34,7 @@ const COPY = {
     dialogLabel: "Wesprzyj projekt",
     closeBtn: "Zamknij",
     title: "WESPRZYJ",
-    stripeAria: "Wesprzyj przez Stripe (karta, Apple Pay, Google Pay) — otwiera się w nowej karcie",
+    stripeAria: "Wesprzyj przez Stripe (karta, Apple Pay, Google Pay, BLIK) — otwiera się w nowej karcie",
     paypalAria: "Wesprzyj przez PayPal — otwiera się w nowej karcie",
     note: "Dzięki za wsparcie! c:",
     clickedHint: "Dokończ płatność w nowej karcie, a potem wróć tutaj i zamknij to okno.",
@@ -180,19 +181,37 @@ function GifMedia({ gif }: { gif: DonateGif }) {
   return <video src={gif.src} autoPlay loop muted playsInline preload="auto" style={style} />;
 }
 
-// One persistent gif slot. When the phase changes the same DOM node glides/sizes to its new spot
-// (CSS transitions on left/top/width) while the old media crossfades into the new one.
+// One persistent gif slot. When the phase changes the same DOM node moves to its new spot with a
+// FLIP transform: it is rendered at the new layout position, inverted back to the old rect with
+// translate+scale (transition off), then released so only `transform` animates — fully composited,
+// no left/top/width animation (those caused layout + repaint on every frame and looked janky).
 function SlotGif({ s, i, prev }: { s: Spot; i: number; prev: DonateGif | null }) {
   const swap = !!prev && prev.src !== s.gif.src;
+  const flip = s.flip;
+  const [doneId, setDoneId] = useState<number | null>(null);
+  useEffect(() => {
+    if (!flip || doneId === flip.id) return;
+    let r2 = 0;
+    // two frames: paint the inverted state first, then transition to the identity transform
+    const r1 = requestAnimationFrame(() => {
+      r2 = requestAnimationFrame(() => setDoneId(flip.id));
+    });
+    return () => {
+      cancelAnimationFrame(r1);
+      cancelAnimationFrame(r2);
+    };
+  }, [flip, doneId]);
+  const inverted = !!flip && doneId !== flip.id;
   return (
     <span
-      className="donate-gif"
+      className={`donate-gif${inverted ? " is-flip-prep" : ""}`}
       data-swap={swap}
       style={
         {
           left: s.x,
           top: s.y,
           width: s.w,
+          transform: inverted && flip ? `translate3d(${flip.dx.toFixed(2)}px, ${flip.dy.toFixed(2)}px, 0) scale(${flip.s.toFixed(4)})` : undefined,
           "--i": i,
           "--rot": `${s.rot}deg`,
           "--dx": `${s.dx}px`,
@@ -236,6 +255,7 @@ export default function DonateModal({ open, onClose, variant = "desktop" }: { op
   const panelTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ghostTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const layerRef = useRef<HTMLDivElement>(null);
+  const flipSeq = useRef(0);
   const openerRef = useRef<HTMLElement | null>(null);
 
   const finish = useCallback(() => {
@@ -312,12 +332,15 @@ export default function DonateModal({ open, onClose, variant = "desktop" }: { op
         // keep the bottom caption strip proportional on short viewports (landscape phones)
         const reserve = (base: number) => Math.round(Math.min(base, vh * 0.3));
         next = phase === "thanks" ? makeScatter(HAPPY_GIFS, vw, vh, reserve(vw < 640 ? 128 : 190)) : makeScatter(SAD_GIFS, vw, vh, 56);
-        // keep tilt + pop timing of slots that already exist so nothing snaps while morphing
+        // keep tilt + pop timing of slots that already exist, and remember where each slot came
+        // from so SlotGif can FLIP from the old rect to the new one
+        const morphId = ++flipSeq.current;
         next.forEach((s, i) => {
           const old = spotsRef.current[i];
           if (old && i < gifsRef.current.length) {
             s.rot = old.rot;
             s.delay = old.delay;
+            s.flip = { id: morphId, dx: old.x - s.x, dy: old.y - s.y, s: old.w / s.w };
           }
         });
       }
@@ -404,6 +427,12 @@ export default function DonateModal({ open, onClose, variant = "desktop" }: { op
 
   if (!open) return null;
 
+  // PL has 4 badges (2×2 on phones), EN has 3 (one row on phones) — both become one flex row on sm+
+  const badgeBox =
+    "inline-flex h-[42px] min-w-0 items-center justify-center rounded-[10px] transition-transform duration-200 group-hover:scale-[1.03] sm:h-[46px] sm:min-w-[84px] sm:flex-1 sm:max-w-[120px] " +
+    (lang === "pl" ? "basis-[calc(50%-4px)] sm:basis-auto" : "flex-1");
+  const badgeCls = `${badgeBox} bg-white px-3 py-2 shadow-[0_6px_18px_-8px_rgba(0,0,0,0.8)] sm:px-5`;
+
   return (
     <div
       ref={layerRef}
@@ -421,7 +450,10 @@ export default function DonateModal({ open, onClose, variant = "desktop" }: { op
         requestClose();
       }}
     >
-      <div className="donate-backdrop" aria-hidden="true" />
+      {/* three static backdrops crossfading by opacity (animating backdrop-filter itself was the jank) */}
+      <div className="donate-backdrop donate-bd-idle" aria-hidden="true" />
+      <div className="donate-backdrop donate-bd-sad" aria-hidden="true" />
+      <div className="donate-backdrop donate-bd-thanks" aria-hidden="true" />
       <div className="donate-glow" aria-hidden="true" />
 
       <div className="donate-scatter" aria-hidden="true">
@@ -477,9 +509,21 @@ export default function DonateModal({ open, onClose, variant = "desktop" }: { op
               className="group flex flex-col items-center justify-center rounded-[12px] border border-[#27272a] bg-gradient-to-b from-[#151518] to-[#0c0c0f] px-3 py-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#8b5cf6]/55 hover:shadow-[0_12px_36px_-16px_rgba(139,92,246,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8b5cf6]/60"
             >
               <span className="flex w-full flex-wrap items-center justify-center gap-2 sm:gap-3">
-                <span className="inline-flex h-[42px] min-w-[84px] max-w-[140px] flex-1 items-center justify-center rounded-[10px] bg-white px-4 py-2 shadow-[0_6px_18px_-8px_rgba(0,0,0,0.8)] transition-transform duration-200 group-hover:scale-[1.03] sm:h-[46px] sm:min-w-[92px] sm:px-5"><span className="text-[17px] font-bold leading-none tracking-tight text-black sm:text-[18px]">{"\uF8FF Pay"}</span></span>
-                <span className="inline-flex h-[42px] min-w-[84px] max-w-[140px] flex-1 items-center justify-center gap-0.5 rounded-[10px] bg-white px-4 py-2 shadow-[0_6px_18px_-8px_rgba(0,0,0,0.8)] transition-transform duration-200 group-hover:scale-[1.03] sm:h-[46px] sm:min-w-[92px] sm:px-5"><span className="text-[17px] font-bold leading-none tracking-tight sm:text-[18px]"><span className="text-[#4285F4]">G</span><span className="text-black"> Pay</span></span></span>
-                <span className="inline-flex h-[42px] min-w-[84px] max-w-[140px] flex-1 items-center justify-center rounded-[10px] bg-white px-4 py-2 shadow-[0_6px_18px_-8px_rgba(0,0,0,0.8)] transition-transform duration-200 group-hover:scale-[1.03] sm:h-[46px] sm:min-w-[92px]"><svg width="28" height="18" viewBox="0 0 20 14" fill="none" className="shrink-0"><rect x="0.5" y="0.5" width="19" height="13" rx="2" stroke="black" strokeOpacity="0.15" /><rect x="1" y="4.5" width="18" height="3" fill="black" /><rect x="2.5" y="9.8" width="6" height="3" rx="0.7" fill="black" fillOpacity="0.12" /></svg></span>
+                <span className={badgeCls}><span className="whitespace-nowrap text-[17px] font-bold leading-none tracking-tight text-black sm:text-[18px]">{"\uF8FF Pay"}</span></span>
+                <span className={badgeCls}><span className="whitespace-nowrap text-[17px] font-bold leading-none tracking-tight sm:text-[18px]"><span className="text-[#4285F4]">G</span><span className="text-black"> Pay</span></span></span>
+                <span className={badgeCls}><svg width="28" height="18" viewBox="0 0 20 14" fill="none" className="shrink-0"><rect x="0.5" y="0.5" width="19" height="13" rx="2" stroke="black" strokeOpacity="0.15" /><rect x="1" y="4.5" width="18" height="3" fill="black" /><rect x="2.5" y="9.8" width="6" height="3" rx="0.7" fill="black" fillOpacity="0.12" /></svg></span>
+                {/* BLIK badge only in the Polish version */}
+                {lang === "pl" && (
+                  <span className={badgeBox}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/blik.svg"
+                      alt="BLIK"
+                      draggable={false}
+                      className="h-full w-auto max-w-full rounded-[10px] shadow-[0_6px_18px_-8px_rgba(0,0,0,0.8)] transition-transform duration-200 group-hover:scale-[1.03]"
+                    />
+                  </span>
+                )}
               </span>
             </a>
 
