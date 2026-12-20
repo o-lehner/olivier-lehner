@@ -402,14 +402,16 @@ html, body, button, input, a, p, h1, h2, h3, h4, span, div {
   position: relative;
   display: block;
 }
-.donate-gif[data-swap="true"] .donate-gif-cur {
-  animation: donateCurIn 0.8s ease 0.15s both;
-}
 .donate-gif-prev {
   position: absolute;
   inset: 0;
   display: block;
-  animation: donatePrevOut 0.7s ease both;
+}
+/* instant content swap the moment the new media has its first frame decoded (SlotGif sets
+   data-swap): the new gif appears exactly where the old one was — same rect, same tilt — and then
+   glides to its new spot. No crossfade = no half-transparent double exposure, no blank frame. */
+.donate-gif[data-swap="true"] .donate-gif-prev {
+  display: none;
 }
 .donate-gif-prev img,
 .donate-gif-prev video {
@@ -434,22 +436,6 @@ html, body, button, input, a, p, h1, h2, h3, h4, span, div {
   to {
     opacity: 0;
     transform: translateY(8px) scale(0.9) rotate(var(--rot, 0deg));
-  }
-}
-@keyframes donateCurIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes donatePrevOut {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
   }
 }
 @keyframes donateGifIn {
@@ -600,8 +586,6 @@ html, body, button, input, a, p, h1, h2, h3, h4, span, div {
   }
   .donate-gif-in,
   .donate-gif-float,
-  .donate-gif-cur,
-  .donate-gif-prev,
   .donate-ghost .donate-gif-float,
   .donate-layer,
   .donate-panel,

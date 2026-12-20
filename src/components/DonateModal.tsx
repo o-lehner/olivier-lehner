@@ -172,13 +172,13 @@ function makeScatter(gifs: DonateGif[], vw: number, vh: number, reserveBottom: n
   return gridSpots(gifs, { x0: p, y0: p, x1: vw - p, y1: vh - reserveBottom }, Math.max(10, Math.round(p * 0.8)));
 }
 
-function GifMedia({ gif }: { gif: DonateGif }) {
+function GifMedia({ gif, onReady }: { gif: DonateGif; onReady?: () => void }) {
   const style = { aspectRatio: `${gif.w} / ${gif.h}` } as CSSProperties;
   if (gif.kind === "img") {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={gif.src} alt="" draggable={false} style={style} />;
+    return <img src={gif.src} alt="" draggable={false} style={style} onLoad={onReady} />;
   }
-  return <video src={gif.src} autoPlay loop muted playsInline preload="auto" style={style} />;
+  return <video src={gif.src} autoPlay loop muted playsInline preload="auto" style={style} onLoadedData={onReady} onCanPlay={onReady} />;
 }
 
 // One persistent gif slot. When the phase changes the same DOM node moves to its new spot with a
@@ -187,8 +187,14 @@ function GifMedia({ gif }: { gif: DonateGif }) {
 // no left/top/width animation (those caused layout + repaint on every frame and looked janky).
 function SlotGif({ s, i, prev }: { s: Spot; i: number; prev: DonateGif | null }) {
   const swap = !!prev && prev.src !== s.gif.src;
+  const curSrc = s.gif.src;
   const flip = s.flip;
   const [doneId, setDoneId] = useState<number | null>(null);
+  // the old media stays fully visible until the new one has decoded its first frame (preloaded
+  // while idle), so a swap can never flash a blank/black tile
+  const [readySrc, setReadySrc] = useState<string | null>(null);
+  const swapped = swap && readySrc === curSrc;
+
   useEffect(() => {
     if (!flip || doneId === flip.id) return;
     let r2 = 0;
@@ -201,11 +207,19 @@ function SlotGif({ s, i, prev }: { s: Spot; i: number; prev: DonateGif | null })
       cancelAnimationFrame(r2);
     };
   }, [flip, doneId]);
+
+  useEffect(() => {
+    if (!swap || swapped) return;
+    // fallback: never keep the old gif if the new media is slow to report readiness
+    const t = setTimeout(() => setReadySrc(curSrc), 450);
+    return () => clearTimeout(t);
+  }, [swap, swapped, curSrc]);
+
   const inverted = !!flip && doneId !== flip.id;
   return (
     <span
       className={`donate-gif${inverted ? " is-flip-prep" : ""}`}
-      data-swap={swap}
+      data-swap={swapped}
       style={
         {
           left: s.x,
@@ -229,7 +243,7 @@ function SlotGif({ s, i, prev }: { s: Spot; i: number; prev: DonateGif | null })
             </span>
           )}
           <span className="donate-gif-cur">
-            <GifMedia gif={s.gif} />
+            <GifMedia gif={s.gif} onReady={swap ? () => setReadySrc(curSrc) : undefined} />
           </span>
         </span>
       </span>
@@ -296,56 +310,26 @@ export default function DonateModal({ open, onClose, variant = "desktop" }: { op
   }, [closing, finish]);
 
   // closing while idle: paid (a payment link was opened) → thank-you, otherwise → sad screen.
-  // The panel is kept mounted for a moment so it can shrink away while the gifs morph.
+  // The finale scatter (and every slot's FLIP offset) is computed right here, in the same batch as
+  // the phase change, so the gifs start moving in the very next frame instead of after a rAF gap.
   const requestClose = useCallback(() => {
     if (phase === "idle") {
-      setPanelLeaving(true);
-      if (panelTimer.current) clearTimeout(panelTimer.current);
-      panelTimer.current = setTimeout(() => {
-        panelTimer.current = null;
-        setPanelLeaving(false);
-      }, PANEL_OUT_MS);
-      setPhase(attempted ? "thanks" : "sad");
-      return;
-    }
-    if (phase === "thanks") {
-      if (thanksReady && !closing) dismiss(); // locked during the first 5 s (gifs only)
-      return;
-    }
-    if (!closing) dismiss(); // sad: any click dismisses (gifs pop down first)
-  }, [phase, attempted, thanksReady, closing, dismiss]);
-
-  // spots: reaction gifs around the panel in idle, big scatter for the finales. Slots keep their
-  // index so the existing gif elements can glide from one layout into the other.
-  useEffect(() => {
-    if (!open) return;
-    let raf = 0;
-    raf = requestAnimationFrame(() => {
+      const next: Phase = attempted ? "thanks" : "sad";
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      let next: Spot[] = [];
-      if (phase === "idle") {
-        const panel = panelRef.current;
-        if (!panel) return;
-        next = makeSpots(HYPE_GIFS, panel.getBoundingClientRect(), vw, vh);
-      } else {
-        // keep the bottom caption strip proportional on short viewports (landscape phones)
-        const reserve = (base: number) => Math.round(Math.min(base, vh * 0.3));
-        next = phase === "thanks" ? makeScatter(HAPPY_GIFS, vw, vh, reserve(vw < 640 ? 128 : 190)) : makeScatter(SAD_GIFS, vw, vh, 56);
-        // keep tilt + pop timing of slots that already exist, and remember where each slot came
-        // from so SlotGif can FLIP from the old rect to the new one
-        const morphId = ++flipSeq.current;
-        next.forEach((s, i) => {
-          const old = spotsRef.current[i];
-          if (old && i < gifsRef.current.length) {
-            s.rot = old.rot;
-            s.delay = old.delay;
-            s.flip = { id: morphId, dx: old.x - s.x, dy: old.y - s.y, s: old.w / s.w };
-          }
-        });
-      }
-      // extra slots (e.g. the 9th reaction gif when only 8 sad gifs follow) fade out as ghosts
-      const gone = spotsRef.current.slice(next.length);
+      const reserve = (base: number) => Math.round(Math.min(base, vh * 0.3));
+      const following = next === "thanks" ? makeScatter(HAPPY_GIFS, vw, vh, reserve(vw < 640 ? 128 : 190)) : makeScatter(SAD_GIFS, vw, vh, 56);
+      const prevSpots = spotsRef.current;
+      const morphId = ++flipSeq.current;
+      following.forEach((sp, i) => {
+        const old = prevSpots[i];
+        if (old && i < gifsRef.current.length) {
+          sp.rot = old.rot;
+          sp.delay = old.delay;
+          sp.flip = { id: morphId, dx: old.x - sp.x, dy: old.y - sp.y, s: old.w / sp.w };
+        }
+      });
+      const gone = prevSpots.slice(following.length);
       if (ghostTimer.current) clearTimeout(ghostTimer.current);
       if (gone.length) {
         setGhosts(gone);
@@ -356,13 +340,67 @@ export default function DonateModal({ open, onClose, variant = "desktop" }: { op
       } else {
         setGhosts([]);
       }
+      setPrevGifs(gifsRef.current);
+      gifsRef.current = following.map((sp) => sp.gif);
+      spotsRef.current = following;
+      setSpots(following);
+      setPanelLeaving(true);
+      if (panelTimer.current) clearTimeout(panelTimer.current);
+      panelTimer.current = setTimeout(() => {
+        panelTimer.current = null;
+        setPanelLeaving(false);
+      }, PANEL_OUT_MS);
+      setPhase(next);
+      return;
+    }
+    if (phase === "thanks") {
+      if (thanksReady && !closing) dismiss(); // locked during the first 5 s (gifs only)
+      return;
+    }
+    if (!closing) dismiss(); // sad: any click dismisses (gifs pop down first)
+  }, [phase, attempted, thanksReady, closing, dismiss]);
+
+  // idle spots: reaction gifs around the panel once it is laid out (fresh random layout on every open).
+  // The finale scatter is computed synchronously in requestClose instead.
+  useEffect(() => {
+    if (!open || phase !== "idle") return;
+    let raf = 0;
+    raf = requestAnimationFrame(() => {
+      const panel = panelRef.current;
+      if (!panel) return;
+      const next = makeSpots(HYPE_GIFS, panel.getBoundingClientRect(), window.innerWidth, window.innerHeight);
       spotsRef.current = next;
       setPrevGifs(gifsRef.current);
-      gifsRef.current = next.map((s) => s.gif);
+      gifsRef.current = next.map((sp) => sp.gif);
       setSpots(next);
     });
     return () => cancelAnimationFrame(raf);
   }, [open, phase]);
+
+  // while the payment panel is open, warm up the finale gifs (HTTP cache + first decoded frame) so
+  // the swap from reaction gifs to sad / happy gifs happens instantly, without blank tiles
+  useEffect(() => {
+    if (!open) return;
+    const warm: HTMLVideoElement[] = [];
+    for (const gif of [...SAD_GIFS, ...HAPPY_GIFS]) {
+      if (gif.kind === "img") {
+        const img = new Image();
+        img.src = gif.src;
+      } else {
+        const v = document.createElement("video");
+        v.muted = true;
+        v.playsInline = true;
+        v.preload = "auto";
+        v.src = gif.src;
+        v.load();
+        warm.push(v);
+      }
+    }
+    return () => {
+      // drop the preloaders once the modal state resets (they are only helpers)
+      warm.length = 0;
+    };
+  }, [open]);
 
   // thank-you: closing is unlocked after THANKS_MIN_MS of gifs, when the bottom hint appears
   useEffect(() => {
