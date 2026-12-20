@@ -26,7 +26,7 @@ export const apps: AppEntry[] = [
     icon: "/icons/memo.png",
     name: "Memo",
     category: "macos",
-    version: "1.0.0",
+    version: "1.4.0",
     size: "72 MB",
     os: "macOS 11+",
     languages: ["pl", "en"],
@@ -36,8 +36,8 @@ export const apps: AppEntry[] = [
       en: "mind maps for macOS. create branches, drag, collapse and export to PDF, PNG, SVG or Markdown. PL / EN interface, maps save automatically on disk, no cloud or account needed.",
     },
     longDescription: {
-      pl: "memo to aplikacja do map myśli na macOS. dodawaj podgałęzie Tabem, nowe gałęzie Enterem lub przyciskiem + przy węźle (pojawia się po najechaniu), przeciągaj węzły (z Shiftem swobodnie), zwijaj gałęzie spacją i cofaj zmiany. wybierz wygląd nowej gałęzi (kształt, kolor, wypełnienie, tekst) w inspektorze, a memo zapamięta go dla wszystkich kolejnych gałęzi w każdej mapie. przełącz cały interfejs między polskim a angielskim jednym kliknięciem. mapy zapisują się automatycznie na dysku, a eksport i import działają przez pliki .memo, PDF, PNG, JPEG, SVG i Markdown.",
-      en: "memo is a mind mapping app for macOS. add child branches with Tab, siblings with Enter or the + button on a node (shown on hover), drag nodes (hold Shift for free placement), collapse branches with Space and undo changes. pick the look of a new branch (shape, color, fill, text) in the inspector and memo remembers it for every branch you create next, in every map. switch the whole interface between Polish and English with one click. maps save automatically on disk, with import/export via .memo, PDF, PNG, JPEG, SVG and Markdown.",
+      pl: "memo to aplikacja do map myśli na macOS. dodawaj podgałęzie Tabem, nowe gałęzie Enterem lub przyciskiem + przy węźle (pojawia się po najechaniu), przeciągaj węzły z podglądem, który pokazuje dokładnie przyszłe ułożenie gałęzi, zwijaj i rozwijaj gałęzie z animacją (także spacją) i cofaj zmiany. wybierz wygląd nowej gałęzi (kształt, kolor, wypełnienie, tekst) w inspektorze, a memo zapamięta go dla wszystkich kolejnych gałęzi w każdej mapie. przełącz cały interfejs między polskim a angielskim jednym kliknięciem (PL | EN w prawym dolnym rogu); przy wąskim oknie paski narzędzi przenoszą się pionowo na lewą krawędź. mapy zapisują się automatycznie na dysku, a eksport i import działają przez pliki .memo (z ikoną Memo), PDF, PNG, JPEG, SVG i Markdown.",
+      en: "memo is a mind mapping app for macOS. add child branches with Tab, siblings with Enter or the + button on a node (shown on hover), drag nodes with a preview that shows exactly how the branches will land, collapse and expand branches with animation (also with Space) and undo changes. pick the look of a new branch (shape, color, fill, text) in the inspector and memo remembers it for every branch you create next, in every map. switch the whole interface between Polish and English with one click (PL | EN in the bottom-right corner); in a narrow window the toolbars dock vertically along the left edge. maps save automatically on disk, with import/export via .memo files (with a Memo icon), PDF, PNG, JPEG, SVG and Markdown.",
     },
     screenshots: ["/screenshots/memo/1.jpg", "/screenshots/memo/2.jpg", "/screenshots/memo/3.jpg", "/screenshots/memo/4.jpg", "/screenshots/memo/presentation.mp4"],
     steps: {
@@ -53,8 +53,8 @@ export const apps: AppEntry[] = [
       ],
     },
     features: {
-      pl: ["Mapy myśli", "Konspekt / outline", "Interfejs PL / EN", "Szybkie dodawanie gałęzi (+)", "Zapamiętywany styl nowych gałęzi", "Automatyczny zapis", "Eksport PDF, PNG, SVG, Markdown", "Motyw jasny/ciemny", "Cofnij / ponów"],
-      en: ["Mind maps", "Outline view", "PL / EN interface", "Quick branch add (+)", "Remembered style for new branches", "Autosave", "PDF, PNG, SVG, Markdown export", "Light/dark theme", "Undo / redo"],
+      pl: ["Mapy myśli", "Konspekt / outline", "Interfejs PL / EN", "Szybkie dodawanie gałęzi (+)", "Zapamiętywany styl nowych gałęzi", "Zwijanie gałęzi z animacją", "Podgląd przeciągania 1:1", "Responsywne paski narzędzi", "Automatyczny zapis", "Eksport PDF, PNG, SVG, Markdown", "Motyw jasny/ciemny", "Cofnij / ponów"],
+      en: ["Mind maps", "Outline view", "PL / EN interface", "Quick branch add (+)", "Remembered style for new branches", "Animated branch folding", "1:1 drag preview", "Responsive toolbars", "Autosave", "PDF, PNG, SVG, Markdown export", "Light/dark theme", "Undo / redo"],
     },
     updatedAt: "2026-12-20",
   },
