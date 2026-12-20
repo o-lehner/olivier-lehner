@@ -1,5 +1,8 @@
 # Olivier Lehner — Apps
 
+> **Aktualny stan, architektura, decyzje i plany:** [`PROJECT.md`](./PROJECT.md) — żywy dokument projektu (czytaj przed zmianami; aktualizuj przy każdej zmianie strony/aplikacji/API/deployu).
+> Poniższe README jest częściowo historyczne (sekcje o mockach, `alert()` w donate i „zero zaokrągleń” są nieaktualne).
+
 Surowa strona w stylu [opencode.ai](https://opencode.ai) — mono fonty, bordery, zero zaokrągleń, fioletowe akcenty (#8b5cf6). Na górze logo `OLIVIER_LEHNER`, grid aplikacji, po kliknięciu podstrona ze screenshotami i krokami. PL/EN przełącznik.
 
 **Lokalizacja:** `~/Documents/olivier-lehner`

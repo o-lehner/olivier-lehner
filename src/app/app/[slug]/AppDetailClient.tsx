@@ -47,13 +47,13 @@ export default function AppDetailClient({ slug }: { slug: string }) {
   }, []);
 
   return (
-    <main className="mx-auto max-w-[900px] px-4 sm:px-6 py-6 sm:py-8">
+    <main id="main" className="mx-auto max-w-[900px] px-4 sm:px-6 py-6 sm:py-8">
       <Link href="/#apps" className="inline-flex items-center gap-2 text-[11px] tracking-widest font-mono text-zinc-500 hover:text-white transition-colors mb-6">
         {tr("back")}
       </Link>
 
       {/* header — ikona DUŻA, mobile stack */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
+      <div data-reveal className="grid grid-cols-1 lg:grid-cols-4 gap-3">
         <div className="lg:col-span-3 border border-[#27272a] bg-[#0f0f10] p-5 sm:p-6">
           {/* mobile: ikona DUŻA na górze centru, desktop: oryginalny rozmiar */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-4">
@@ -106,16 +106,17 @@ export default function AppDetailClient({ slug }: { slug: string }) {
 
       {/* screenshots - uniform + lightbox scroll */}
       <section className="mt-6">
-        <div className="flex items-center gap-3 mb-3">
+        <div data-reveal className="flex items-center gap-3 mb-3">
           <h2 className="font-mono font-bold tracking-widest text-[11px] text-zinc-300">{tr("screenshots")}</h2>
           <span className="h-px flex-1 bg-[#27272a]" />
         </div>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div data-reveal-group className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {app.screenshots.map((src, i) => {
             const isVideo = src.endsWith(".mp4") || src.endsWith(".mov") || src.endsWith(".webm");
             return (
               <button
                 key={src + i}
+                data-reveal
                 onClick={() => setLightbox(i)}
                 className="group relative overflow-hidden rounded-[12px] aspect-[16/10] text-left focus:outline-none focus:ring-2 focus:ring-[#8b5cf6]/50 bg-[#18181b]"
               >

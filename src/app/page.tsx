@@ -1,8 +1,9 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import AppCard from "@/components/AppCard";
+import AboutSection from "@/components/AboutSection";
 import { apps } from "@/lib/apps";
 import { useLang, t } from "@/lib/i18n";
 
@@ -15,11 +16,11 @@ export default function Home() {
   const filtered = apps.filter((a) => (filter === "all" ? true : a.category === filter));
 
   return (
-    <main className="flex-1 animate-[pageIn_0.5s_ease-out]">
+    <main id="main" className="flex-1 animate-[pageIn_0.5s_ease-out]">
       {/* hero - wyrównane pionowo */}
       <section className="mx-auto max-w-[1080px] px-4 sm:px-6 py-10 sm:py-14">
         <div className="grid lg:grid-cols-[1.05fr_0.95fr] gap-8 lg:gap-10 items-center">
-          <div className="flex items-center animate-[pageIn_0.5s_ease-out_0.05s_both]">
+          <div className="flex items-center" data-reveal style={{ "--rd": "60ms" } as CSSProperties}>
             <h1 className="font-mono font-bold tracking-[-0.06em] leading-[0.9] text-[36px] sm:text-[52px] lg:text-[56px] whitespace-pre-line">
               {tr("heroTitle")}
               <span className="text-[#8b5cf6]">_</span>
@@ -27,14 +28,14 @@ export default function Home() {
           </div>
 
           {/* preview - WERSJA 1: Okno JSON animowane */}
-          <div className="animate-[pageIn_0.5s_ease-out_0.12s_both]">
+          <div data-reveal style={{ "--rd": "160ms" } as CSSProperties}>
             <AnimatedJson />
           </div>
         </div>
       </section>
 
       {/* featured app — Memo */}
-      <section className="mx-auto max-w-[1080px] px-4 sm:px-6 pb-6 sm:pb-8 animate-[pageIn_0.5s_ease-out_0.16s_both]">
+      <section data-reveal className="mx-auto max-w-[1080px] px-4 sm:px-6 pb-6 sm:pb-8">
         <Link
           href="/app/memo"
           className="group relative grid items-center gap-8 overflow-hidden border border-[#27272a] bg-[#0f0f10] p-6 sm:p-8 lg:grid-cols-[1fr_minmax(0,440px)] lg:gap-10 hover:border-[#8b5cf6]/40 transition-colors"
@@ -114,8 +115,8 @@ export default function Home() {
 
       <style>{`@keyframes pageIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }`}</style>
       {/* apps grid - opencode tabs */}
-      <section id="apps" className="mx-auto max-w-[1080px] px-4 sm:px-6 animate-[pageIn_0.5s_ease-out_0.2s_both]">
-        <div className="flex gap-6 sm:gap-8 border border-[#27272a] bg-[#0f0f10]/30 px-4 overflow-x-auto">
+      <section id="apps" className="mx-auto max-w-[1080px] scroll-mt-20 px-4 sm:px-6 sm:scroll-mt-24">
+        <div data-reveal className="flex gap-6 sm:gap-8 border border-[#27272a] bg-[#0f0f10]/30 px-4 overflow-x-auto">
           {[
             { id: "all", label: tr("filterAll") },
             { id: "macos", label: tr("filterMac") },
@@ -138,7 +139,7 @@ export default function Home() {
           </span>
         </div>
 
-        <div className={filtered.length === 1 ? "flex justify-center mt-4" : "grid sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mt-4"}>
+        <div data-reveal-group className={filtered.length === 1 ? "flex justify-center mt-4" : "grid sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mt-4"}>
           <div className={filtered.length === 1 ? "w-full max-w-[360px]" : "contents"}>
             {filtered.map((app) => (
               <AppCard key={app.slug} app={app} />
@@ -146,8 +147,10 @@ export default function Home() {
           </div>
         </div>
 
-        {filtered.length === 0 && <p className="py-12 text-center text-sm text-zinc-500 font-mono">Brak wyników</p>}
+        {filtered.length === 0 && <p data-reveal className="py-12 text-center text-sm text-zinc-500 font-mono">Brak wyników</p>}
       </section>
+
+      <AboutSection />
     </main>
   );
 }
