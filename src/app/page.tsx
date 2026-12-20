@@ -20,7 +20,7 @@ export default function Home() {
       {/* hero - wyrównane pionowo */}
       <section className="mx-auto max-w-[1080px] px-4 sm:px-6 py-10 sm:py-14">
         <div className="grid lg:grid-cols-[1.05fr_0.95fr] gap-8 lg:gap-10 items-center">
-          <div className="flex items-center" data-reveal style={{ "--rd": "60ms" } as CSSProperties}>
+          <div className="flex items-center" data-reveal="blur" style={{ "--rd": "60ms" } as CSSProperties}>
             <h1 className="font-mono font-bold tracking-[-0.06em] leading-[0.9] text-[36px] sm:text-[52px] lg:text-[56px] whitespace-pre-line">
               {tr("heroTitle")}
               <span className="text-[#8b5cf6]">_</span>
@@ -28,7 +28,7 @@ export default function Home() {
           </div>
 
           {/* preview - WERSJA 1: Okno JSON animowane */}
-          <div data-reveal style={{ "--rd": "160ms" } as CSSProperties}>
+          <div data-reveal="blur" style={{ "--rd": "160ms" } as CSSProperties}>
             <AnimatedJson />
           </div>
         </div>
@@ -116,7 +116,7 @@ export default function Home() {
       <style>{`@keyframes pageIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }`}</style>
       {/* apps grid - opencode tabs */}
       <section id="apps" className="mx-auto max-w-[1080px] scroll-mt-20 px-4 sm:px-6 sm:scroll-mt-24">
-        <div data-reveal className="flex gap-6 sm:gap-8 border border-[#27272a] bg-[#0f0f10]/30 px-4 overflow-x-auto">
+        <div data-reveal="blur" className="flex gap-6 sm:gap-8 border border-[#27272a] bg-[#0f0f10]/30 px-4 overflow-x-auto">
           {[
             { id: "all", label: tr("filterAll") },
             { id: "macos", label: tr("filterMac") },

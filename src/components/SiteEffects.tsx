@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { smoothWheelBy } from "@/lib/scroll";
+import { maxScroll, scrollGoal, smoothWheelBy } from "@/lib/scroll";
 
 const FINE = "(hover: hover) and (pointer: fine)";
 const REDUCE = "(prefers-reduced-motion: reduce)";
@@ -35,6 +35,11 @@ export default function SiteEffects() {
       // locked page (lightbox) or nested scrollable area → let the browser handle it
       if (document.body.style.overflow === "hidden" || document.documentElement.style.overflow === "hidden") return;
       if (insideScrollable(e.target, e.deltaY)) return;
+      // already at the very top / bottom: don't swallow the event, let native overscroll (bounce)
+      // give feedback instead of making the page feel frozen
+      const goal = scrollGoal();
+      const max = maxScroll();
+      if ((e.deltaY > 0 && goal >= max - 0.5) || (e.deltaY < 0 && goal <= 0.5)) return;
 
       e.preventDefault();
       let dy = e.deltaY;

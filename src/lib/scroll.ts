@@ -29,6 +29,13 @@ export function clampScroll(y: number) {
   return Math.max(0, Math.min(maxScroll(), y));
 }
 
+/** Where the smooth scroller is heading right now (falls back to the real scroll position). */
+export function scrollGoal() {
+  if (state.jump) return state.jump.to;
+  if (state.wheel) return state.goal;
+  return window.scrollY;
+}
+
 function write(y: number) {
   state.lastApplied = y;
   window.scrollTo(0, y);

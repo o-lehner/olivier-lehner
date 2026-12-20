@@ -10,7 +10,7 @@ export default function Footer() {
   return (
     <>
       {/* mobile only fixed bar — hidden on desktop (desktop has header controls) */}
-      <footer className="fixed bottom-0 left-0 right-0 z-40 mt-8 border-t border-[#27272a] bg-[#09090b]/95 backdrop-blur supports-[backdrop-filter]:bg-[#09090b]/80 sm:hidden">
+      <footer className="fixed bottom-0 left-0 right-0 z-40 mt-8 border-t border-[#27272a] bg-[#09090b]/95 sm:hidden">
         <div className="mx-auto w-full max-w-[1080px] px-3 py-2.5 flex items-center justify-between gap-1.5">
           {/* lang switch */}
           <div className="flex items-center border border-[#27272a] text-[11px] font-mono shrink-0">

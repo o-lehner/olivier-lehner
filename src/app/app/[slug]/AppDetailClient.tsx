@@ -106,7 +106,7 @@ export default function AppDetailClient({ slug }: { slug: string }) {
 
       {/* screenshots - uniform + lightbox scroll */}
       <section className="mt-6">
-        <div data-reveal className="flex items-center gap-3 mb-3">
+        <div data-reveal="blur" className="flex items-center gap-3 mb-3">
           <h2 className="font-mono font-bold tracking-widest text-[11px] text-zinc-300">{tr("screenshots")}</h2>
           <span className="h-px flex-1 bg-[#27272a]" />
         </div>
