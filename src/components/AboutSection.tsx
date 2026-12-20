@@ -24,13 +24,15 @@ const LIGHT_EASE = 0.11; // how quickly the colour circle catches up
 
 // "design mode" easter egg timeline (ms): builds itself, stays, then unwinds in reverse
 const BUILD_MS = 5000; // lines draw, labels type, boxes slide in (whole scrollable page)
-const HOLD_MS = 3000; // complete blueprint just sits there
+const HOLD_MS = 1200; // complete blueprint just sits there (short: the typed greeting should not linger)
 const EXIT_MS = 2800; // reverse: labels untype, lines retract, boxes slide out (snappy close)
 const BUILD_TAIL = 1800; // time left for the last box to finish its own draw + typing
 const EXIT_TAIL = 1600; // time left for the first-to-leave box to unwind
-const FIELD_AT = 1200; // ms into the cursor's 8 s timeline: the cursor presses and starts dragging the text box open
+const FIELD_AT = 1200; // ms into the cursor timeline (BUILD_MS + HOLD_MS = 6.2 s): cursor presses and starts dragging the box open
 const FIELD_TYPE_AT = 2540; // ms: the cursor has clicked inside the box and the greeting starts typing
 const FIELD_TYPE_MS = 1150; // how long the greeting takes to type itself into the field
+const CYCLE_MS = BUILD_MS + HOLD_MS; // the cursor's animation spans build + hold (6.2 s)
+const at = (ms: number) => `${((ms / CYCLE_MS) * 100).toFixed(3)}%`; // ms → keyframe percentage on the cursor timeline
 
 const COPY = {
   pl: {
@@ -960,29 +962,30 @@ export default function AboutSection() {
           .bp-cursor svg { display: block; width: 100%; height: 100%; }
           .bp-cursor path { fill: #0b0b0f; stroke: #fafafa; stroke-width: 2; stroke-linejoin: round; }
           .bp-chrome:not([data-phase="exit"]) .bp-cursor {
-            animation: bpCursorShow 8s linear both;
+            animation: bpCursorShow ${CYCLE_MS}ms linear both;
           }
           .bp-chrome[data-phase="exit"] .bp-cursor {
             animation: bpCursorOut 2.4s linear 0.1s both;
           }
         }
-        /* 0–4%: glide in from the bottom-right corner · 13–15%: reach the top-left corner of the
-           future box and press · 15–22%: drag the rectangle open · 24%: release ·
-           29–34%: move inside the box and click · 34–54%: stay while the text types ·
-           54–68%: drift away and wait for the hold to end */
+        /* cursor timeline = BUILD_MS + HOLD_MS (6.2 s), keyed in real milliseconds so it stays locked
+           to the text field: glide in (0.25 s) · reach the top-left corner of the future box
+           (1.05 s) · press (1.2 s) and drag the rectangle open to its bottom-right corner (1.76 s) ·
+           release (1.92 s) · glide inside the box (2.32 s) and click (2.4–2.64 s) · stay while the
+           greeting types itself in (done ~3.69 s) · drift away (4.14–5.14 s) · wait for the hold end */
         @keyframes bpCursorShow {
           0% { left: 84vw; top: 82vh; scale: 0.7; opacity: 0; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
-          4% { left: 84vw; top: 82vh; scale: 1; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
-          13% { left: calc(50% - var(--field-w) / 2); top: 43vh; scale: 1; opacity: 1; animation-timing-function: linear; }
-          15% { left: calc(50% - var(--field-w) / 2); top: 43vh; scale: 0.85; opacity: 1; animation-timing-function: linear; }
-          22% { left: calc(50% + var(--field-w) / 2); top: calc(43vh + var(--field-h)); scale: 0.85; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
-          24% { left: calc(50% + var(--field-w) / 2); top: calc(43vh + var(--field-h)); scale: 1; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
-          29% { left: calc(50% + 30vw); top: calc(43vh + var(--field-h) / 2); scale: 1; opacity: 1; animation-timing-function: linear; }
-          30% { left: calc(50% + 30vw); top: calc(43vh + var(--field-h) / 2); scale: 0.8; opacity: 1; animation-timing-function: linear; }
-          32% { left: calc(50% + 30vw); top: calc(43vh + var(--field-h) / 2); scale: 0.8; opacity: 1; animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
-          34% { left: calc(50% + 30vw); top: calc(43vh + var(--field-h) / 2); scale: 1; opacity: 1; animation-timing-function: linear; }
-          54% { left: calc(50% + 30vw); top: calc(43vh + var(--field-h) / 2); scale: 1; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
-          68% { left: 72vw; top: 30vh; scale: 1; opacity: 1; animation-timing-function: linear; }
+          ${at(250)} { left: 84vw; top: 82vh; scale: 1; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+          ${at(FIELD_AT - 150)} { left: calc(50% - var(--field-w) / 2); top: 43vh; scale: 1; opacity: 1; animation-timing-function: linear; }
+          ${at(FIELD_AT)} { left: calc(50% - var(--field-w) / 2); top: 43vh; scale: 0.85; opacity: 1; animation-timing-function: linear; }
+          ${at(FIELD_AT + 560)} { left: calc(50% + var(--field-w) / 2); top: calc(43vh + var(--field-h)); scale: 0.85; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+          ${at(FIELD_AT + 720)} { left: calc(50% + var(--field-w) / 2); top: calc(43vh + var(--field-h)); scale: 1; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+          ${at(FIELD_TYPE_AT - 80)} { left: calc(50% + 30vw); top: calc(43vh + var(--field-h) / 2); scale: 1; opacity: 1; animation-timing-function: linear; }
+          ${at(FIELD_TYPE_AT - 140)} { left: calc(50% + 30vw); top: calc(43vh + var(--field-h) / 2); scale: 0.8; opacity: 1; animation-timing-function: linear; }
+          ${at(FIELD_TYPE_AT - 20)} { left: calc(50% + 30vw); top: calc(43vh + var(--field-h) / 2); scale: 0.8; opacity: 1; animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+          ${at(FIELD_TYPE_AT + 100)} { left: calc(50% + 30vw); top: calc(43vh + var(--field-h) / 2); scale: 1; opacity: 1; animation-timing-function: linear; }
+          ${at(FIELD_TYPE_AT + FIELD_TYPE_MS + 450)} { left: calc(50% + 30vw); top: calc(43vh + var(--field-h) / 2); scale: 1; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+          ${at(CYCLE_MS - 1000)} { left: 72vw; top: 30vh; scale: 1; opacity: 1; animation-timing-function: linear; }
           100% { left: 72vw; top: 30vh; scale: 1; opacity: 1; }
         }
         @keyframes bpCursorOut {
@@ -994,8 +997,9 @@ export default function AboutSection() {
         /* the big Figma-style text box: the cursor drags it open from its top-left corner to its
            bottom-right corner (1.2 s → 1.76 s, width and height grow together with the drag),
            releases (handles + TEXT tag pop in), clicks inside (2.4 s → caret starts blinking) and
-           the greeting types itself in from 2.54 s to ~3.7 s. Reverse: the text untypes, the
-           box fades/collapses. */
+           the greeting types itself in from 2.54 s to ~3.7 s; the finished sentence then stays
+           only ~2.5 s before the reverse starts at BUILD_MS + HOLD_MS = 6.2 s. Reverse: the text
+           untypes, the box fades/collapses. */
         .bp-field { display: none; }
         @media (hover: hover) and (pointer: fine) and (min-width: 640px) {
           .bp-field {
