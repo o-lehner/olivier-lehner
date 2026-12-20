@@ -27,7 +27,7 @@ export const apps: AppEntry[] = [
     name: "Memo",
     category: "macos",
     version: "1.0.0",
-    size: "71 MB",
+    size: "72 MB",
     os: "macOS 11+",
     languages: ["pl", "en"],
     downloadUrl: "/downloads/Memo.dmg",
@@ -36,8 +36,8 @@ export const apps: AppEntry[] = [
       en: "mind maps for macOS. create branches, drag, collapse and export to PDF, PNG, SVG or Markdown. PL / EN interface, maps save automatically on disk, no cloud or account needed.",
     },
     longDescription: {
-      pl: "memo to aplikacja do map myśli na macOS. dodawaj podgałęzie Tabem, nowe gałęzie Enterem lub przyciskiem + przy węźle (pojawia się po najechaniu), przeciągaj węzły (z Shiftem swobodnie), zwijaj gałęzie spacją i cofaj zmiany. przełącz cały interfejs między polskim a angielskim jednym kliknięciem. mapy zapisują się automatycznie na dysku, a eksport i import działają przez pliki .memo, PDF, PNG, JPEG, SVG i Markdown.",
-      en: "memo is a mind mapping app for macOS. add child branches with Tab, siblings with Enter or the + button on a node (shown on hover), drag nodes (hold Shift for free placement), collapse branches with Space and undo changes. switch the whole interface between Polish and English with one click. maps save automatically on disk, with import/export via .memo, PDF, PNG, JPEG, SVG and Markdown.",
+      pl: "memo to aplikacja do map myśli na macOS. dodawaj podgałęzie Tabem, nowe gałęzie Enterem lub przyciskiem + przy węźle (pojawia się po najechaniu), przeciągaj węzły (z Shiftem swobodnie), zwijaj gałęzie spacją i cofaj zmiany. wybierz wygląd nowej gałęzi (kształt, kolor, wypełnienie, tekst) w inspektorze, a memo zapamięta go dla wszystkich kolejnych gałęzi w każdej mapie. przełącz cały interfejs między polskim a angielskim jednym kliknięciem. mapy zapisują się automatycznie na dysku, a eksport i import działają przez pliki .memo, PDF, PNG, JPEG, SVG i Markdown.",
+      en: "memo is a mind mapping app for macOS. add child branches with Tab, siblings with Enter or the + button on a node (shown on hover), drag nodes (hold Shift for free placement), collapse branches with Space and undo changes. pick the look of a new branch (shape, color, fill, text) in the inspector and memo remembers it for every branch you create next, in every map. switch the whole interface between Polish and English with one click. maps save automatically on disk, with import/export via .memo, PDF, PNG, JPEG, SVG and Markdown.",
     },
     screenshots: ["/screenshots/memo/1.jpg", "/screenshots/memo/2.jpg", "/screenshots/memo/3.jpg", "/screenshots/memo/4.jpg", "/screenshots/memo/presentation.mp4"],
     steps: {
@@ -53,10 +53,10 @@ export const apps: AppEntry[] = [
       ],
     },
     features: {
-      pl: ["Mapy myśli", "Konspekt / outline", "Interfejs PL / EN", "Szybkie dodawanie gałęzi (+)", "Automatyczny zapis", "Eksport PDF, PNG, SVG, Markdown", "Motyw jasny/ciemny", "Cofnij / ponów"],
-      en: ["Mind maps", "Outline view", "PL / EN interface", "Quick branch add (+)", "Autosave", "PDF, PNG, SVG, Markdown export", "Light/dark theme", "Undo / redo"],
+      pl: ["Mapy myśli", "Konspekt / outline", "Interfejs PL / EN", "Szybkie dodawanie gałęzi (+)", "Zapamiętywany styl nowych gałęzi", "Automatyczny zapis", "Eksport PDF, PNG, SVG, Markdown", "Motyw jasny/ciemny", "Cofnij / ponów"],
+      en: ["Mind maps", "Outline view", "PL / EN interface", "Quick branch add (+)", "Remembered style for new branches", "Autosave", "PDF, PNG, SVG, Markdown export", "Light/dark theme", "Undo / redo"],
     },
-    updatedAt: "2026-12-16",
+    updatedAt: "2026-12-20",
   },
   {
     slug: "remo",
