@@ -1,0 +1,633 @@
+# Olivier Lehner — Apps · żywy opis projektu
+
+> **Dokument nadrzędny (single source of truth) dla ludzi i agentów.**
+> Opisuje czym jest strona, co na niej jest, jak działa, co zostało sprawdzone, co wycofano i jakie są plany.
+> Przy każdej zmianie wpływającej na stronę, dane aplikacji, API, deploy lub plan — zaktualizuj ten plik w tym samym commicie (albo przynajmniej przed raportem końcowym).
+
+| Pole | Wartość |
+|---|---|
+| Ostatnia aktualizacja dokumentu | 2026-12-20 |
+| Ostatnia weryfikacja live | 2026-12-20 |
+| Repozytorium | `/Users/olivier/Documents/olivier-lehner` |
+| GitHub | `https://github.com/o-lehner/olivier-lehner` (publiczne, branch `main`) |
+| Stan repo | `main` po commicie publikującym Memo (2026-12-20) + niezacommitowane zmiany lokalne (docs, `PROJECT.md`, sekcja O mnie) |
+| Produkcja | `https://www.olivierlehner.xyz` (Vercel, auto-deploy z `git push`) |
+| Źródła | kod repo, historia git, sesje OpenCode z września i grudnia 2026 |
+
+**Status skrótem:** strona żyje, ma 3 aplikacje macOS (**Memo**, **Remo**, **Always On The Top**), filtr wszystkich/macOS/Web (Web jest pusty), menu wsparcia Stripe + PayPal, feedback mailem, pełne SEO i statyczne podstrony. **Lokalnie (niezacommitowane, nie na live)** dodano subtelną sekcję „O mnie” z animowanym zdjęciem i linkiem LinkedIn (sekcja 3.4). **Memo:** nowy build z lokalnych źródeł (zwijanie gałęzi, plusy po wewnętrznej stronie, zapamiętywany styl nowych gałęzi, naprawiony eksport, przywrócony podgląd przeciągania) jest **NA STRONIE** od 2026-12-20; `/Applications/Memo.app` pozostaje starą, przywróconą wersją (nie ruszano go).
+
+---
+
+## 1. Czym jest ta strona
+
+**Olivier Lehner — Apps** to osobista strona-wizytówka i biblioteka pobrań aplikacji zbudowanych przez Oliviera Lehnera. Cel: pokazać w jednym miejscu użyteczne narzędzia (głównie macOS) i dać każdemu możliwość pobrania ich za darmo.
+
+- **Dla kogo:** osoby szukające prostych, darmowych narzędzi produktywności na Maca; użytkownicy przeglądający portfolio; potencjalni użytkownicy z LinkedIn.
+- **Ton i pozycjonowanie:** surowa, techniczna estetyka w stylu `opencode.ai` (mono font, ciemna kolumna z borderami, fioletowy akcent), ale z własną, ciepłą nutą (animowany JSON, kot przy przycisku wsparcia).
+- **Model:** aplikacje darmowe, bez subskrypcji i kont. Strona umożliwia symboliczne wsparcie przez Stripe (Apple Pay / Google Pay / karta) lub PayPal.
+- **Języki interfejsu strony:** polski (domyślny) i angielski, przełącznik PL | EN zapisany w `localStorage`.
+- **Brak backendu danych:** brak CMS, bazy danych i logowania. Jedyny dynamiczny endpoint to `POST /api/feedback`.
+
+### Co strona komunikuje użytkownikowi
+
+1. Na stronie głównej: hasło „Aplikacje które oszczędzają czas.”, animowany podgląd `config.json` oraz wyróżniony blok **Memo**.
+2. Niżej: zakładki filtra `Wszystkie / macOS / Web`, licznik wyników i karty aplikacji.
+3. Po wejściu w aplikację: ikona, nazwa, opis, przycisk pobrania, rozmiar, system, języki, galeria zrzutów/wideo z lightboxem oraz formularz feedbacku.
+4. Wsparcie finansowe: przycisk `WESPRZYJ` + animowany kot w nagłówku (desktop) lub w przypiętym pasku dolnym (mobile), otwierający modal z Stripe i PayPal.
+
+---
+
+## 2. Aktualny stan aplikacji (stan na 2026-12-20)
+
+Źródło prawdy dla strony: `src/lib/apps.ts`. Poniższa tabela opisuje to, co jest **na stronie**, a nie to, co akurat leży w lokalnych źródłach aplikacji.
+
+| Aplikacja | Slug | Kategoria | Wersja na stronie | Rozmiar (UI) | System | Języki wg strony | Pobranie | Ostatnia aktualizacja wg `apps.ts` |
+|---|---|---|---|---|---|---|---|---|
+| Memo | `memo` | `macos` | `1.0.0` | `72 MB` | macOS 11+ | PL, EN | `/downloads/Memo.dmg` · 75 687 417 B | 2026-12-20 |
+| Remo | `remo` | `macos` | `1.1` | `1.5 MB` | macOS 14+ | domyślne PL, EN | `/downloads/Remo.dmg` · 1 548 288 B | 2026-12-17 |
+| Always On The Top | `always-on-the-top` | `macos` | `1.0` | `2.3 MB` | macOS 14+ | domyślne PL, EN | `/downloads/AlwaysOnTheTop.dmg` · 2 382 038 B | 2026-09-03 |
+
+- Aplikacji kategorii `web` obecnie **nie ma** — filtr `Web` pokazuje pusty stan „Brak wyników”.
+- Rozmiar `72 MB` to zaokrąglenie w dół z MiB (75 687 417 B ≈ 72,18 MiB); GitHub odrzuca pliki > 100 MB, więc DMG Memo musi być pakowany kompresją **ULMO** (szczegóły w sekcji 14).
+- Ikony: `/icons/memo.png`, `/icons/remo.png`, `/icons/always-on-the-top.png` (pełne, kwadratowe, `object-cover`, zaokrąglane przez box na stronie).
+
+### 2.1. Memo
+
+- **Co to jest (na stronie):** aplikacja do map myśli na macOS. Tworzenie gałęzi (Tab = podgałąź, Enter = nowa gałąź obok, `+` przy węźle), przeciąganie (Shift = swobodne), zwijanie/rozwijanie gałęzi z animacją i licznikiem, cofanie/ponawianie, motywy jasny/ciemny, autosave na dysku, brak chmury i konta, import/eksport `.memo`, PDF, PNG, JPEG, SVG, Markdown (menu eksportu pod przyciskiem strzałki w górę na pasku). Wygląd nowych gałęzi (kształt: tekst na linii / kapsułka / kwadrat, wypełnienie, kolor i wielkość tekstu, pogrubienie/kursywa, kolor gałęzi) jest zapamiętywany globalnie i stosowany do każdej nowo tworzonej gałęzi w każdej mapie i po restarcie; „Domyślny styl” czyści pamięć. Interfejs PL/EN jednym przełącznikiem.
+- **Na stronie:** `downloadUrl: /downloads/Memo.dmg`, `screenshots`: `1.jpg`–`4.jpg` + `presentation.mp4`; opis i funkcje w `apps.ts`; wyróżniony blok na homepage (`src/app/page.tsx`, sekcja `featured app — Memo`).
+- **Status pliku na stronie (NA STRONIE od 2026-12-20):** nowy build ULMO, 75 687 417 B, `size: 72 MB`, `updatedAt: 2026-12-20`, SHA-256 `fbd05d9b414dd6ea243200ac4cdd7af089ba4aa699dfd8737da342d4b1e7d4e4`. Źródła w repo `o-lehner/memo` (private, branch `main`), commit `e8b49ad` (poprzedni `1ea89e7`).
+- **Lokalne źródła:** `/Users/olivier/Documents/projects/memo` — Electron + HTML/JS (`main.js`, `preload.js`, `renderer.js`, `ui.js`, `i18n.js`, `index.html`), **repo git** `https://github.com/o-lehner/memo.git` (private), branch `main`, HEAD `e8b49ad`.
+- **Lokalny build:** `projects/memo/dist/Memo-darwin-arm64/Memo.app` (20 gru 04:47) — `app.asar` zgodny 1:1 ze źródłami; z niego zrobiono DMG ULMO na stronie.
+- **Zainstalowana apka:** `/Applications/Memo.app` to nadal przywrócona **stara, działająca wersja** (z DMG ze strony sprzed 2026-12-20). Nie podmieniano jej — użytkownik może pobrać nowy DMG ze strony lub poprosić o instalację.
+- **Zasada bezpieczeństwa:** każdą kolejną publikację / podmianę `public/downloads/Memo.dmg` nowym buildem Memo ustalać z użytkownikiem (push na `main` = deploy). Użytkownik testuje lokalnie i zgłasza, co poprawić.
+
+### 2.2. Remo
+
+- **Co to jest:** rozbudowane sticky notes na macOS (SwiftUI). Notatki z formatowaniem, kolorami, zwijaniem, przypinaniem pływających okien (sticky) na wierzchu, archiwizacją, autosave do `~/Library/Application Support/Remo/notes.json`.
+- **Na stronie:** `downloadUrl: /downloads/Remo.dmg`, 5 zrzutów `screenshots/remo/1.jpg`–`5.jpg`; kategoria `macos`, wersja `1.1`, 1.5 MB, macOS 14+.
+- **Nazewnictwo:** wyświetlana nazwa to **Remo** (wcześniej „REMO” — poprawione w `0be45e2`, `1fbffa5`).
+- **Lokalne źródła:** `/Users/olivier/Documents/projects/remo` (SwiftUI, repo git z niezacommitowanymi zmianami PL/EN m.in. `Localization.swift`, widocznymi w `git status`).
+- **Galeria — ważne:** aktywna jest oryginalna piątka `1.jpg`–`5.jpg`. Alternatywne 6 zrzutów z grudnia 2026 leży w `public/screenshots/remo/2026-12/1.jpg`–`6.jpg`, ale zostało wycofane z galerii (commit `f7e758e`). Sposób przełączenia opisuje `docs/remo-gallery-rollback.md`.
+- **Duplikat pliku:** `public/downloads/Remo-1.1.dmg` jest identycznym duplikatem `Remo.dmg` (1 548 288 B) i nie jest używany przez stronę.
+
+### 2.3. Always On The Top
+
+- **Co to jest:** mała aplikacja macOS przypinająca dowolne okno na wierzch po wciśnięciu wybranego skrótu (domyślnie `⌥ Option + P`), z kolorową ramką wokół okna, menu w pasku i ustawieniami (kolor ramki, grubość, skrót, PL/EN).
+- **Na stronie:** `downloadUrl: /downloads/AlwaysOnTheTop.dmg`, `screenshots`: `1.jpg` + `presentation.mp4`; wersja `1.0`, 2.3 MB, macOS 14+, opis PL/EN.
+- **Lokalne źródła:** `/Users/olivier/Documents/projects/Always On The Top` (Swift/macOS, nie jest w publicznym gicie). W sesji z 17 grudnia podmieniano lokalny projekt na wersje v4/v5 i budowano je do `/Applications/Always On The Top.app`, ale **strona nadal wskazuje DMG 1.0 z 3 września 2026** (`content-length` 2 382 038 B). To potencjalna rozbieżność do decyzji, nie automatyczna publikacja.
+- **Uprawnienia:** aplikacja wymaga Accessibility (i wg opisu na stronie Screen Recording); podpisywanie stałą tożsamością deweloperską jest opisane w lokalnym `README.md` projektu.
+
+---
+
+## 3. Mapa strony i UX
+
+### 3.1. Trasy
+
+| Ścieżka | Typ | Plik | Opis |
+|---|---|---|---|
+| `/` | strona główna | `src/app/page.tsx` | Hero + animowany JSON + featured Memo + filtr + siatka kart aplikacji + sekcja „O mnie” (`AboutSection`) |
+| `/app/[slug]` | podstrona aplikacji (SSG dla znanych slugów) | `src/app/app/[slug]/page.tsx` + `AppDetailClient.tsx` | Metadane SEO/JSON-LD po stronie serwera i interaktywny UI po stronie klienta |
+| `/api/feedback` | Route Handler (`POST`) | `src/app/api/feedback/route.ts` | Przyjmuje feedback, loguje i wysyła e-mail |
+| `/robots.txt` | generowane | `src/app/robots.ts` | `Allow: /` + wskazanie sitemapy |
+| `/sitemap.xml` | generowane | `src/app/sitemap.ts` | `/` + wszystkie `/app/[slug]` z `apps.ts` |
+| favicon / ikony | statyczne | `src/app/favicon.ico`, `src/app/icon.png`, `src/app/apple-icon.png` + kopie w `public/` | Ikony przeglądarki |
+| pliki statyczne | — | `public/downloads/*`, `public/icons/*`, `public/screenshots/*`, `public/olivier.jpg`, `public/logo-pixel.png`, `public/kot.png` | DMG, ikony, screeny, wideo, zdjęcie do sekcji „O mnie” |
+
+### 3.2. Layout globalny (`src/app/layout.tsx`)
+
+- `html lang="pl"` (potem aktualizowane przez i18n), fonty `Geist` + `Geist_Mono` z `next/font/google` (ale cały interfejs jest wymuszony na mono).
+- `body`: tło `#050507`, tekst `#fafafa`, układ kolumnowy.
+- Wyśrodkowana „kolumna opencode”: `max-w-[1080px]`, wewnętrzne tło `#09090b`, bordery boczne `#1f1f23`, delikatny cień, `overflow-x-hidden`.
+- Kolejność: `<Header />` → `{children}` (wrapper `flex-1` z `pb-[60px] sm:pb-0` na mobile, żeby treść nie chowała się pod paskiem dolnym) → `<Footer />` → desktopowy pasek copyright (ukryty na mobile).
+- Stopka desktopowa: `© 2026 OLIVIER LEHNER` z linkiem do profilu LinkedIn (`https://www.linkedin.com/in/olivier-lehner/`, nowa karta).
+- W `body` osadzony jest globalny JSON-LD (WebSite + Person) — patrz sekcja 11.
+
+### 3.3. Nagłówek (`src/components/Header.tsx`)
+
+- Sticky, `z-50`, półprzezroczyste ciemne tło z blur, dolny border.
+- Wysokość: `64px` mobile, `80px` desktop.
+- **Mobile:** wyłącznie wycentrowane logo `/logo-pixel.png` (`h-[26px]`, `image-rendering: pixelated`), link do `/`.
+- **Desktop (`sm+`):** logo po lewej (`h-[20px] lg:h-[24px]`), po prawej:
+  - przełącznik `PL | EN` (aktywny język na fiolecie `#8b5cf6`, nieaktywny szary z hoverem),
+  - przycisk `WESPRZYJ` / `DONATE`: biały, ciemny tekst, lekko zaokrąglony, fioletowy cień, pulsująca poświata, na hover zmienia się na fioletowy; obok kot `/kot.png` (`56px`, odbity lustrzanie, animacja `kotBeg`, podskakuje/obraca się na hover).
+- Kliknięcie `WESPRZYJ` otwiera modal na desktopie (na mobile ta instancja modala jest ukryta — obsługuje go stopka).
+- Modal: tło `bg-black/70 backdrop-blur-sm`, panel `max-w-[520px]`, nagłówek „WESPRZYJ — WYBIERZ METODĘ”, zamknięcie przez ×, klik w tło lub `Escape`; dwie opcje: Stripe (Apple Pay / G Pay / karta) i PayPal + podpis „Dzięki za wsparcie! c:”.
+
+### 3.4. Strona główna (`src/app/page.tsx`)
+
+Cały plik jest komponentem klienta (`"use client"`). Sekcje:
+
+1. **Hero** (`max-w-[1080px]`, grid ok. `1.05fr / 0.95fr`):
+   - lewa: `h1` z tekstem `Aplikacje które\noszczędzają czas.` + fioletowe `_` (PL) / `Apps that\nsave your time.` (EN), animacja wejścia `pageIn`;
+   - prawa: `AnimatedJson` — okienko terminala `config.json — olivier` z nagłówkiem `● READY`, kropkami macOS i animowanym wpisywaniem JSON-a (`want`, `found`, `so`, `now`, `share`) z kolorowaniem składni i migającym kursorem.
+2. **Featured Memo** (zatwierdzony wygląd, nie zmieniać bez zgody):
+   - link do `/app/memo`, karta z lekkim fioletowym glow w tle i pionowym fioletowym akcentem po lewej na hover;
+   - eyebrow `NOWA APLIKACJA · macOS —— DARMOWA` (EN: `NEW APP · macOS —— FREE`);
+   - **pełna ikona aplikacji** `/icons/memo.png` (`44px` mobile / `56px` desktop, zaokrąglona) obok dużej nazwy `Memo_` (fioletowe `_`), opis z `memo.description[lang]`;
+   - CTA `ZOBACZ MEMO →` / `VIEW MEMO →` + `v1.0.0 · 72 MB · macOS 11+`;
+   - po prawej podgląd w ramce okna `mapa.memo` ze zrzutem `/screenshots/memo/2.jpg` (16:10, hover unosi o 1px), na mobile `max-w-[560px]`, `loading="eager"`.
+3. **Sekcja aplikacji** `id="apps"`:
+   - pasek filtrów: `Wszystkie`, `macOS`, `Web` (aktywny: biały tekst + fioletowy dolny border); po prawej licznik `N · ALL/MACOS/WEB` (ukryty na małych ekranach);
+   - siatka: 1 wynik → wycentrowana karta `max-w-[360px]`; inaczej `sm:grid-cols-2 lg:grid-cols-3`;
+   - pusty stan: `Brak wyników` (obecnie tylko po polsku).
+4. **Sekcja „O mnie”** (`src/components/AboutSection.tsx`, `<section id="about">`, lokalnie — niezacommitowana, nie na live):
+   - subtelny blok pod siatką aplikacji: nagłówek `O MNIE` / `ABOUT` (klucz `about` z i18n) + linia + `OLIVIER LEHNER`; karta `#0f0f10` z borderem `#27272a` i delikatną fioletową poświatą;
+   - układ: na mobile kolumna wycentrowana (zdjęcie `148px`), od `sm` dwie kolumny `172px / 1fr`, od `lg` `208px / 1fr` (ramka zdjęcia do `220px`);
+   - treść PL/EN w `COPY` w komponencie: `Olivier Lehner_`, rola `Menedżer ds. treści | Tworzenie rozwiązań cyfrowych` / `Content Manager | Building Digital Solutions`, bio **w nowej wersji od użytkownika (2026-12-20), trzy akapity, bez tagów/`ul` i bez lokalizacji** — PL: „Łączę projektowanie, technologię i kreatywne podejście do rozwiązywania problemów.” / „Z wykształcenia jestem grafikiem komputerowym, a obecnie rozwijam się również w kierunku UI/UX, programowania i AI. Interesuje mnie tworzenie cyfrowych produktów, optymalizacja procesów i budowanie narzędzi, które upraszczają codzienną pracę.” / „Lubię rozumieć, jak coś działa, szukać lepszych rozwiązań i tworzyć rzeczy, które mają praktyczne zastosowanie.”; EN — sensowne tłumaczenie tych samych trzech akapitów (`I combine design, technology and a creative approach to solving problems.` / `I have a background in computer graphics, and I'm currently growing my skills in UI/UX, programming and AI as well. I'm interested in creating digital products, streamlining processes and building tools that make everyday work simpler.` / `I like understanding how things work, finding better solutions, and creating things that have practical applications.`); przycisk-link `LINKEDIN ↗` (`https://www.linkedin.com/in/olivier-lehner/`, `target="_blank"`, `rel="noopener noreferrer"`, `aria-label` PL/EN);
+   - zdjęcie: `public/olivier.jpg` (720×720, ~115 KB, z dostarczonego pliku) jako warstwa zwykła oraz `public/olivier-skeleton.jpg` (720×720, ~107 KB, dostarczony przez użytkownika szkielet „prześwietlenia”), renderowane przez `next/image` (`fill`, `sizes`, `alt="Olivier Lehner"`) jako dwie warstwy: bazowa `.about-bw` (na desktopie `grayscale`) i kolorowa nakładka `.about-color` (`alt=""`, `aria-hidden`, widoczna tylko w promieniu świetlnym); wizualnie **samo zdjęcie bez ramki/borderu i bez żadnych nakładek (brak glossu, scanu, kropek, aureoli)**, tylko zaokrąglone rogi i delikatny fioletowy cień (`box-shadow`: czerń + `rgba(139,92,246,0.30)`, na hover `0.38`); obrazów nie da się oznaczyć/przeciągnąć/zapisać przez menu kontekstowe ani skopiować — `pointer-events-none`, `select-none`, `draggable={false}`, blokada `onMouseDown`/`onContextMenu`/`onDragStart`, CSS `-webkit-user-drag: none`, `-webkit-touch-callout: none`; w trybie „design mode” na zdjęciu (klasa `.is-design` na `.about-frame`) nakłada się warstwa `.about-skeleton` (ten sam układ warstw `.about-bw`/`.about-color`, `opacity` 0→1 w 1,2 s zsynchronizowane z przyciemnieniem strony) i wraca do zwykłego zdjęcia w końcowej fazie odwracania (fade 1,2 s);
+   - **easter egg „design mode / blueprint” po kliknięciu zdjęcia** (kierunek wybrany przez użytkownika po odrzuceniu kiczowatego „boop” z dymkiem; przebudowany 2026-12-20): zdjęcie ma `role="button"`, `tabIndex={0}`, `aria-label` PL/EN („Olivier Lehner — tryb projektanta” / „Olivier Lehner — design mode”), `onClick` + Enter/Space; klik/tap/Enter otwiera nakładkę-portal (`createPortal` do `document.body`, `.bp-overlay`, `position: absolute; top: 0; left: 0; width: 100%; height: docHeight; z-index: 200`, **bez blokowania scrolla**), która **przemienia całą przewijalną stronę (od góry do dołu dokumentu) w widok z Figmy**. Oś czasu (ms): **budowanie 5000** (`BUILD_MS`), **hold 3000** (`HOLD_MS`), **odwracanie 5000** (`EXIT_MS`), potem sprzątanie; klik i `Esc` w fazie budowania/holdu od razu uruchamiają 5 s odwracanie. W trakcie:
+     - **przyciemnienie jak hover, nie nagle:** osobna warstwa `.bp-dim` (`rgba(8,7,18,0.58)` + `backdrop-filter: grayscale(1) brightness(0.56) contrast(1.05)`) wjeżdża fade `bpDimIn` 1,2 s, a w odwracaniu znika `bpDimOut` 1,1 s z opóźnieniem 3,9 s (czyli na końcu); siatka 40/200 px w `#8b5cf6` wjeżdża fade 0,7 s;
+     - **kolejność od dołu strony:** `measureBlueprintBoxes()` mierzy w momencie otwarcia wszystkie bloki w współrzędnych dokumentu (`rect.top + scrollY`) i sortuje **od dołu do góry** (blok przy zdjęciu startuje pierwszy, header ostatni); `delay` = kaskada budowania (`(BUILD_MS - BUILD_TAIL 1800) / (n-1)`), `exitDelay` = ta sama kolejność od dołu w odwracaniu (`(EXIT_MS - EXIT_TAIL 1600) / (n-1)`); mierzone bloki: `header` → `HEADER`, `main > section` → `HERO` / `FEATURED · MEMO` / `APPS` / `ABOUT`, `H1`, karty `#apps a[href^="/app/"]` → `CARD · <NAZWA>`, `#about .about-frame` → `PHOTO`, stopki → `FOOTER` (na desktopie 10 ramek, na mobile 10);
+     - **rysowanie linii:** każda ramka to `div` w `absolute` z lekkim fioletowym wypełnieniem `rgba(139,92,246,0.055)`, SVG `rect` 1 px `rgba(167,139,250,0.82)` z `pathLength=1`, animowany `stroke-dashoffset` 1→0 (`bpDraw` 0,75 s, start `delay+120 ms`), „slajd hover” `bpSlideIn` (`translateY(14px) scale(0.985)` → brak, 0,65 s, start `delay`), 4 uchwyty 6 px (border `#c4b5fd`, pop `bpHandleIn` start `delay+620 ms`) i wypełnienie `bpFillIn` start `delay+250 ms`;
+     - **napisy piszą się:** etykieta mono z wymiarami (`szer.×wys.`) odsłaniana typewriterem `bpTypeIn` (`clip-path: inset(0 100% 0 0)` → `inset(0 0 0 0)`, `steps(chars, end)`, czas `420–1350 ms` zależny od długości, start `delay+420 ms`); etykiety bloków przy samej górze dokumentu (`y < 26`) są wsuwane do środka ramki (`top: 4px`);
+     - **strona jest przewijalna w trakcie:** nakładka obejmuje cały dokument, ramki są w współrzędnych dokumentu (przy scrollu zostają przy swoich blokach), `html` nie dostaje `overflow: hidden` ani kompensacji `padding-right`; pasek `.bp-chrome` jest `position: fixed` w prawym górnym rogu (`● olivier-lehner.fig / DESIGN · 100% · klik lub Esc, aby wyjść` PL / `click or Esc to exit` EN, na ≤480 px ukryta podpowiedź);
+     - **hold 3 s** — kompletny blueprint po prostu stoi; **odwracanie 5 s** — lustrzane animacje wsteczne: `bpTypeOut` (znika od prawej, `inset(0 0 0 0)` → `inset(0 100% 0 0)`), `bpUndraw` (`stroke-dashoffset` 0→1), `bpSlideOut`, `bpFillOut`, `bpHandleOut`, `bpLabelOut`, toolbar `bpToolOut`, wszystko sterowane `exitDelay` (od dołu);
+     - **duży kursor macOS + zaznaczanie** (tylko `hover: hover` + `pointer: fine` + `min-width: 640px`): `.bp-cursor` (SVG strzałka 34×41 px, biały obrys, cień) i `.bp-marquee` (przerywana fioletowa ramka zaznaczenia) w `.bp-chrome` (`fixed`), animacje 8 s: kursor wjeżdża z prawego dołu (`scale` 0,7→1, fade), płynnie sunie `cubic-bezier(0.4, 0, 0.2, 1)` do punktu (31vw, 37vh), „wciska” (`scale` 0,8), przeciąga zaznaczenie do (70vw, 72vh), puszcza i odjeżdża; w odwracaniu kursor odjeżdża w prawy dolny róg (2,4 s), a zaznaczenie zwija się (0,9 s); na mobile/tablecie ukryte;
+     - **zdjęcie w trybie design:** `.about-frame.is-design` pokazuje warstwę `.about-skeleton` (`public/olivier-skeleton.jpg`, ten sam mechanizm bw/kolor) fade 1,2 s razem z przyciemnieniem; w odwracaniu, 3,8 s od startu wyjścia (czyli gdy dim zaczyna znikać), `skeletonOn` wraca na `false` i zdjęcie wraca do normalnego wyglądu;
+     - sprzątanie po 5 s wyjścia: overlay znika, `bpPhase = "off"`, timery czyszczone, można otworzyć ponownie; nic nie nawiguje ani nie pobiera; `prefers-reduced-motion` (CSS + JS) wyłącza animacje i kursor (nakładka, ramki i teksty pokazują się od razu w fazie hold 3 s, potem zamykają);
+   - animacje: wejście sekcji po scrollu (`IntersectionObserver`, próg 0.15, jednorazowo) — fade + translate + opóźnienia 80/180 ms (bez scanu); ciężki, subtelny dryf całego zdjęcia przy scrollu (`requestAnimationFrame`, `--about-shift`, ±6 px, realizowany w `transform`); na desktopie (`hover: hover`, `pointer: fine`, `min-width: 640px`) **bez powiększania i bez ramki**: kursor nad zdjęciem bardzo powoli przechyla je w 3D w stronę kursora (`perspective(900px)`, `rotateX` ±4°, `rotateY` ±5,5°, `rotateZ` ±0,7°, przesunięcie ±2/1,5 px, zmienne `--rx/--ry/--rz/--tx/--ty`), a okrągły promień za kursorem (maska `radial-gradient` 88 px, `--mx`/`--my`) odsłania **wyłącznie kolorową wersję zdjęcia — bez fioletu, aureoli ani tintu**; poza promieniem zdjęcie jest czarno-białe; ruch jest „ciężki” i płynny: tilt i pozycja promienia są interpolowane w jednej pętli `requestAnimationFrame` z bezwładnością (`TILT_EASE 0.04` przy podążaniu, `TILT_RETURN 0.03` przy powrocie, `LIGHT_EASE 0.11`, korekta na `dt`), bez przeskoków; przy pierwszym najechaniu promień startuje pod kursorem (fade-in `opacity` 0.35 s), a `mouseleave` łagodnie zeruje tilt; na mobile/tablecie (brak hovera) zdjęcie od razu kolorowe bez tiltu i maski; w trybie „design mode” zdjęcie zmienia się w szkielet (`.about-skeleton`, fade 1,2 s zsynchronizowany z przyciemnieniem) i wraca do normy przy końcu odwracania; wszystko respektuje `prefers-reduced-motion` (CSS/JS wyłącza tilt, dryf i filtr, pokazuje kolor od razu, a nakładka blueprintu i kursor są bez animacji / ukryte).
+
+#### Karta aplikacji (`src/components/AppCard.tsx`)
+
+- Cała karta jest linkiem do `/app/[slug]`, tło `#0f0f10`, border `#27272a`, hover `#8b5cf6/40` + jaśniejsze tło + lewy fioletowy pasek.
+- Ikona `80px` / `96px`, zaokrąglona (`18px` / `22px`), z cieniem, ringiem i „3D gloss” (gradient + wewnętrzny błysk). Dla ikony będącej ścieżką (`/...`) używa `next/image`; inaczej renderuje znak/emoji.
+- Nazwa `h3`, podtytuł i CTA `ZOBACZ →` / `VIEW →`.
+- **Uwaga:** podtytuły są zaszyte w komponencie po `app.slug` (Memo → „apka do map myśli”, Always On The Top → „pin okien na wierzch”, reszta → „apka sticky notes”). Nowa aplikacja bez zmiany tego kodu dostanie domyślnie „apka sticky notes”.
+
+### 3.5. Podstrona aplikacji (`src/app/app/[slug]/...`)
+
+- `page.tsx` (serwer): `generateStaticParams` z `apps`, `generateMetadata` per aplikacja, JSON-LD `SoftwareApplication`, render `<AppDetailClient slug={slug} />`.
+- `AppDetailClient.tsx` (klient): cały interaktywny widok, `max-w-[900px]`, padding `py-6 sm:py-8`.
+- Górny link `← WRÓĆ` prowadzi do `/#apps`.
+- **Nagłówek 3/4 + 1/4** na desktopie (`lg:grid-cols-4`):
+  - główna karta: duża ikona `96px` (na mobile wycentrowana nad tekstem, na desktopie obok), nazwa, opis `description[lang]`, biały przycisk pobrania `POBIERZ ↓` (lub `OTWÓRZ STRONĘ ↓`, jeśli apka ma tylko `websiteUrl`; link `#` ma alert zastępczy), pod nim pillse z rozmiarem i systemem;
+  - boczna karta `JĘZYKI / LANGUAGES`: fioletowe kropki + „Polski” / „English”; jeśli `languages` nie jest ustawione, domyślnie pokazuje PL i EN.
+- **Galeria** (`SCREENSHOTY / SCREENSHOTS`): siatka `sm:grid-cols-2 lg:grid-cols-3`, kafle 16:10, hover zoom `1.02`; dla `.mp4/.mov/.webm` pokazuje `<video muted loop playsInline preload="metadata">` z ikoną ▶.
+- **Lightbox:** klik w kafelek otwiera nakładkę `z-[200]` z tłem `black/85` + blur; obsługa strzałek ←/→ (z zapętleniem), `Escape`, przycisk ×, klik w tło, licznik `n / total`, blokada przewijania `body`; wideo w lightboxie ma `controls autoPlay`. Obrazy `next/image` z `sizes="90vw"`.
+- **Feedback** (`FeedbackSection`) pod galerią.
+- **Pływający przycisk `← WRÓĆ`:** pojawia się po przewinięciu > 300 px, po lewej stronie, na mobile nad paskiem dolnym (`bottom-[76px] sm:bottom-6`).
+- Nieznany slug: komponent klienta zwraca „404 — nie znaleziono apki / app not found” + link powrotny (strona serwerowa nadal wygeneruje metadane domyślne).
+
+### 3.6. Stopka mobilna (`src/components/Footer.tsx`)
+
+- `<footer>` `fixed bottom-0` widoczny tylko poniżej `sm` (`sm:hidden`), tło `#09090b/95` z blur, górny border.
+- Zawartość: przełącznik `PL | EN`, `© 2026 OLIVIER LEHNER` (link LinkedIn), przycisk `WESPRZYJ` z kotem (`38px`).
+- Modal wsparcia jest współdzielony z tym samym wyglądem i linkami co w nagłówku; na mobile otwiera go przycisk stopki.
+
+### 3.7. Animacje i drobne elementy
+
+- `pageIn` — fade + translateY 8px, 0.5 s, kolejne sekcje z opóźnieniami 0.05–0.20 s.
+- `AnimatedJson` — 22 ms na znak, 180 ms przerwy między liniami, kursor `blink` 0.9 s; linie w trakcie animacji mają rezerwowaną wysokość `1.5em`.
+- `donateGlow` — pulsujący cień przycisku wsparcia (2.2 s); `kotBeg` — kot porusza się co ~2.8 s (pauza, potem kilka ruchów).
+- Wszystkie animacje są czysto CSS/React, bez zewnętrznych bibliotek.
+- Sekcja „O mnie”: `IntersectionObserver` + CSS transitions (reveal), ciężki dryf zdjęcia przy scrollu `requestAnimationFrame` (`--about-shift`), tilt 3D i „latarka koloru” na CSS custom properties (`--rx/--ry/--rz/--tx/--ty/--mx/--my`) interpolowane w pętli `rAF` z bezwładnością (bez CSS transition na `transform`); easter egg „design mode” — portal do `body` z blueprintem w współrzędnych całego przewijalnego dokumentu (`.bp-overlay` `absolute`, wysokość = `scrollHeight`, strona pozostaje przewijalna), przyciemnienie `bpDimIn`/`bpDimOut` (fade jak hover) + siatka, ramki rysowane po kolei od dołu strony (`bpSlideIn`, `bpDraw` na `stroke-dashoffset`, `bpFillIn`, `bpHandleIn`), etykiety typewriterem (`bpTypeIn`, `steps`), hold 3 s, odwracanie 5 s (`bpTypeOut`, `bpUndraw`, `bpSlideOut`, `bpFillOut`, `bpHandleOut`, `bpLabelOut`) od dołu, duży kursor macOS + zaznaczenie (`.bp-cursor`, `.bp-marquee`, tylko desktop z precyzyjnym wskaźnikiem), szkielet zdjęcia `.about-skeleton` zsynchronizowany z przyciemnieniem, `Esc`/klik uruchamia odwracanie, `@media (prefers-reduced-motion: reduce)` + sprawdzenie w JS zerują ruch, filtr i pokazują treść/kolor od razu, a także wyłączają animacje nakładki i kursor.
+
+---
+
+## 4. Design system
+
+Zdefiniowany głównie przez klasy Tailwind w komponentach + `src/app/globals.css`.
+
+| Element | Wartość |
+|---|---|
+| Tło zewnętrzne (`body`) | `#050507` |
+| Tło kolumny / głównej treści | `#09090b` |
+| Tło kart / paneli | `#0f0f10` |
+| Tło paneli zagnieżdżonych / hover / nagłówków okien | `#18181b` |
+| Border podstawowy | `#27272a` |
+| Border kolumny (boki) | `#1f1f23` |
+| Akcent | `#8b5cf6` (hover `#7c3aed`, jasny `#a78bfa`) |
+| Tekst główny | `#fafafa` / biały |
+| Tekst muted | `#a1a1aa` / klasy `zinc-400`–`zinc-600` |
+| Sukces / błąd | `#22c55e` / `#ef4444` (tekst błędu `#fca5a5`) |
+| Font | wszędzie `Geist Mono` (zmienna `--font-geist-mono`), fallback `ui-monospace, SFMono-Regular, monospace`; `Geist Sans` jest ładowany, ale nadpisywany globalnie na mono |
+| Szerokość treści | layout `1080px`; podstrona apki `900px`; modal `520px` |
+| Scrollbar | 8px, tor `#09090b`, kciuk `#27272a` → hover `#3f3f46`, bez zaokrągleń |
+| Zaznaczanie tekstu | `rgba(139, 92, 246, 0.3)` |
+| Promienie | kolumna i większość kart bez zaokrągleń; zaokrąglone są: ikony w kartach/detalu, ramki podglądów, modale, inputy/textarea, przyciski akcji, galeria i badge |
+| Sygnatura marki | logo `logo-pixel.png` (pixel-art), fioletowy `_` po nagłówkach, kot `/kot.png`, „3D gloss” na ikonach |
+
+**Uwaga:** `README.md` nadal mówi „zero zaokrągleń”, co nie odpowiada już rzeczywistości (patrz sekcja 14).
+
+---
+
+## 5. Architektura i pliki
+
+### 5.1. Stack
+
+- **Next.js 16.3.4** (App Router, Turbopack w dev/build)
+- **React 19.2.8**, **React DOM 19.2.8**
+- **TypeScript 5** (`strict: true`, alias `@/*` → `src/*`)
+- **Tailwind CSS v4** (`@tailwindcss/postcss`, `@import "tailwindcss"` w `globals.css`)
+- **ESLint 9** (`eslint-config-next`)
+- Zero dodatkowych bibliotek runtime (brak UI kitów, state managerów, ORM, analityki).
+- `next.config.ts`: tylko `devIndicators: false` (wyłącza pływający wskaźnik dev; w produkcji nie występuje).
+
+### 5.2. Drzewo projektu
+
+```text
+olivier-lehner/
+├── AGENTS.md                 # reguły dla agentów + wskaźnik do tego pliku
+├── CLAUDE.md                 # @AGENTS.md
+├── README.md                 # start projektu i (nieaktualny) opis moków
+├── PROJECT.md                # ten dokument
+├── docs/
+│   └── remo-gallery-rollback.md
+├── .env.example              # opcjonalna konfiguracja Resend
+├── .vscode/                  # launch.json, tasks.json (dev)
+├── next.config.ts
+├── package.json / package-lock.json
+├── tsconfig.json / eslint.config.mjs / postcss.config.mjs
+├── public/
+│   ├── downloads/            # DMG + README.txt
+│   ├── icons/                # ikony aplikacji
+│   ├── screenshots/          # zrzuty i wideo per aplikacja
+│   ├── olivier.jpg           # zdjęcie do sekcji „O mnie” (720×720)
+│   ├── olivier-skeleton.jpg  # szkielet zdjęcia do easter eggu „design mode” (720×720)
+│   ├── logo-pixel.png, kot.png, favicon.ico, icon.png, apple-touch-icon.png
+│   └── ...                   # nieużywane pliki (sekcja 14)
+└── src/
+    ├── app/
+    │   ├── layout.tsx        # root layout, fonty, metadata, JSON-LD, Header/Footer
+    │   ├── page.tsx          # strona główna (hero, AnimatedJson, featured Memo, filtr, AppCard)
+    │   ├── globals.css       # Tailwind + zmienne, typografia mono, scrollbar
+    │   ├── robots.ts
+    │   ├── sitemap.ts
+    │   ├── api/feedback/route.ts
+    │   └── app/[slug]/
+    │       ├── page.tsx      # server: metadata + JSON-LD + render klienta
+    │       └── AppDetailClient.tsx
+    ├── components/
+    │   ├── Header.tsx
+    │   ├── Footer.tsx
+    │   ├── AppCard.tsx
+    │   ├── AboutSection.tsx  # sekcja „O mnie” na homepage (zdjęcie, bio, LinkedIn)
+    │   └── FeedbackSection.tsx
+    └── lib/
+        ├── apps.ts           # dane aplikacji (SSOT treści)
+        └── i18n.tsx          # LanguageProvider, słownik PL/EN
+```
+
+### 5.3. Odpowiedzialności plików
+
+- **`src/lib/apps.ts`** — jedyne źródło prawdy o aplikacjach: typ `AppEntry`, tablica `apps`, pomocnik `getAppBySlug`. Zmiana tej tablicy automatycznie aktualizuje homepage, karty, statyczne podstrony, metadane, JSON-LD i sitemapę.
+- **`src/lib/i18n.tsx`** — kontekst języka `pl/en`, słownik `t`, `useLang`, `useT`; zapis `localStorage["olivier-lang"]`; domyślnie polski, a przy braku zapisu język przeglądarki (jeśli zaczyna się od `en` → angielski); synchronizuje `document.documentElement.lang`.
+- **`src/app/layout.tsx`** — SEO globalne, fonty, provider języka, wspólna rama, stopka desktopowa, globalny JSON-LD.
+- **`src/app/page.tsx`** — cała strona główna łącznie z `AnimatedJson` i blokiem featured Memo (Memo jest tam pobierane przez `apps.find(a => a.slug === "memo")!` — usunięcie Memo z `apps.ts` wysadzi stronę); renderuje też `<AboutSection />` pod siatką aplikacji.
+- **`src/components/AboutSection.tsx`** — sekcja „O mnie” (`<section id="about">`): zdjęcie `public/olivier.jpg` (warstwa czarno-biała + kolorowa odsłaniana maską za kursorem) z ochroną przed przeciąganiem/pobieraniem, ciężka animacja reveal / dryf przy scrollu / tilt 3D / latarka koloru, easter egg „design mode” po kliknięciu zdjęcia (nakładka-portal na cały przewijalny dokument — najpierw od dołu buduje się 5 s: przyciemnienie fade, linie rysowane `stroke-dashoffset` od dołu strony, napisy typewriterem, ramki z uchwytami i wymiarami wszystkich bloków, duży kursor macOS z zaznaczeniem na desktopie, zdjęcie zmienia się w szkielet `public/olivier-skeleton.jpg`; potem hold 3 s i 5 s odwracanie wsteczne; toolbar `olivier-lehner.fig`, `Esc`/klik), bio PL/EN w `COPY` (nowe, 3 akapity), link LinkedIn (nowa karta), `prefers-reduced-motion`.
+- **`src/app/app/[slug]/page.tsx`** — metadane per aplikacja, canonical, OG/Twitter, JSON-LD `SoftwareApplication`, generowanie statycznych parametrów.
+- **`src/app/app/[slug]/AppDetailClient.tsx`** — UI detalu, galeria, lightbox, przyciski, feedback, pływający powrót.
+- **`src/components/Header.tsx`** — nagłówek, PL/EN (desktop), modal wsparcia (desktop), kot.
+- **`src/components/Footer.tsx`** — mobilny fixed bar (PL/EN, copyright, wsparcie + kot), modal wsparcia (mobile).
+- **`src/components/AppCard.tsx`** — karta aplikacji na homepage.
+- **`src/components/FeedbackSection.tsx`** — formularz feedbacku (klient).
+- **`src/app/api/feedback/route.ts`** — walidacja i wysyłka feedbacku (Resend opcjonalnie, FormSubmit fallback).
+- **`src/app/robots.ts` / `sitemap.ts`** — SEO techniczne.
+- **`src/app/globals.css`** — zmienne kolorów, wymuszenie mono, scrollbar, selection.
+
+### 5.4. Model danych aplikacji (`AppEntry`)
+
+```ts
+type AppEntry = {
+  slug: string;            // URL: /app/<slug>
+  icon: string;            // ścieżka /icons/... albo znak/emoji
+  name: string;
+  category: "macos" | "web";
+  version: string;
+  size: string;            // np. "72 MB" (fraza wyświetlana)
+  os: string;              // np. "macOS 11+"
+  languages?: ("pl" | "en")[];
+  downloadUrl?: string;    // np. "/downloads/Memo.dmg"
+  websiteUrl?: string;     // dla apki web bez pliku
+  githubUrl?: string;      // obecnie nieużywane w UI
+  description: { pl: string; en: string };
+  longDescription: { pl: string; en: string };
+  screenshots: string[];   // ścieżki JPG/PNG/MP4; pierwszy nie-MP4 służy jako OG image
+  steps: { pl: string[]; en: string[] };
+  features: { pl: string[]; en: string[] };
+  updatedAt: string;       // YYYY-MM-DD; używane w sitemap
+};
+```
+
+Obecnie w UI detalu renderowane są: `name`, `icon`, `description[lang]`, `size`, `os`, `languages`, `screenshots`, akcja z `downloadUrl`/`websiteUrl`. Pola `version` (poza pillami? **nie** — w detalu nie ma pigulki wersji od commita `d114886`), `longDescription`, `steps`, `features`, `githubUrl` nie są wyświetlane w obecnym UI (historyczne/SEO). `updatedAt` zasila `sitemap.ts`. Jeśli dodajesz nową apkę, wypełnij je i tak — są częścią kontraktu.
+
+---
+
+## 6. Internacjonalizacja (PL/EN)
+
+- Domyślny język: polski; wybór zapisywany w `localStorage` pod kluczem `olivier-lang`; wykrywanie `navigator.language` tylko przy braku zapisu.
+- Przełącznik:
+  - desktop: w nagłówku (`PL | EN`),
+  - mobile: w dolnym pasku (`PL | EN`).
+- Tłumaczone są teksty interfejsu (nawigacja, hero, filtry, CTA, nagłówki sekcji, feedback, przyciski wsparcia) oraz opisy aplikacji (`description[lang]`). Wyjątki: niektóre komunikaty w `AppDetailClient` (404), `Brak wyników`, część etykiet w modalach płatności (częściowo przez `lang`), nazwa „Memo_” itp.
+- Słownik `t` w `src/lib/i18n.tsx` zawiera też klucze nieużywane lub historyczne (`apps`, `about`, `contact`, `heroSub`, `allApps`, `details`, `howItWorks`, `features`, `info`, `version`, `size`, `system`, `updated`, `footer`, `donatePlaceholder`, `feedbackType*`, itd.).
+- **Uwaga:** `count: { pl: "3 aplikacje", en: "3 apps" }` jest nieaktualne, jeśli liczba aplikacji się zmieni — obecnie nie jest używane w głównym UI, ale nie Polegaj na nim.
+- `document.documentElement.lang` jest aktualizowane przy każdej zmianie języka (`pl`/`en`).
+
+---
+
+## 7. Feedback — UI, API, dostarczanie
+
+### 7.1. Formularz (`src/components/FeedbackSection.tsx`)
+
+- Widoczny na każdej podstronie `/app/[slug]` pod galerią.
+- Pola: textarea wiadomości (wymagane, min. 10 znaków, `maxLength=2000`), opcjonalny kontakt `email` (`maxLength=120`), ukryty honeypot (`type="text"`, `tabIndex=-1`, `aria-hidden`).
+- Brak wyboru typu w UI — mimo że API obsługuje `feature | bug | other`, komponent **zawsze wysyła `type: "other"`**.
+- Przycisk wysyłki jest aktywny dopiero od 10 znaków (po trim) i nie podczas wysyłania.
+- Limit po stronie klienta: `localStorage["feedback-last"]`, min. 30 s między wysłaniami z danej przeglądarki.
+- Po sukcesie: zielony box z podziękowaniem i przyciskiem „WYŚLIJ KOLEJNY →”; sukces „wygasa” po 6 s. Po błędzie: czerwony box z komunikatem z API lub ogólnym.
+- Body żądania:
+  ```json
+  { "appSlug": "memo", "appName": "Memo", "type": "other", "message": "...", "contact": "...", "lang": "pl" }
+  ```
+
+### 7.2. Endpoint (`src/app/api/feedback/route.ts`)
+
+- `POST /api/feedback` (JSON). `GET` → `405 { error: "Method not allowed" }`.
+- Walidacja:
+  - `appSlug` wymagany (trim, max 80 znaków),
+  - `appName` opcjonalny (fallback `appSlug`, max 80),
+  - `type` musi należeć do `feature | bug | other` (lowercase),
+  - `message`: 10–2000 znaków,
+  - `contact`: max 120 znaków,
+  - `lang`: tylko `"en"` lub `"pl"` (domyślnie `pl`),
+  - maks. 3 linki `http(s)://` w wiadomości (prosty filtr spamu; więcej → 400).
+- Tworzy wpis z `id`, `createdAt` (ISO), `appSlug`, `type`, `message`, `contact`, `lang`, `ip` (pierwszy z `x-forwarded-for`), `ua` (max 200) i **zawsze loguje** `console.log("[feedback]", JSON.stringify(entry))` (log Vercel jako backup).
+- Wysyłka e-mail:
+  1. **Resend** — jeśli ustawiono `RESEND_API_KEY`. Odbiorca: `FEEDBACK_TO` lub `olivierlehner1@gmail.com`; nadawca: `RESEND_FROM` lub `Feedback <onboarding@resend.dev>`; temat `[Feedback: <appName>] <type>`; treść tekstowa + HTML (escape'owana), `reply_to` ustawione na kontakt, jeśli zawiera `@`. Błąd 401/403 → od razu 500 „Błąd konfiguracji Resend.”; inne błędy → log i przejście do fallbacku.
+  2. **FormSubmit AJAX** (fallback bez kluczy) — endpoint `https://formsubmit.co/ajax/<token>` (token jest w kodzie), nagłówki `Origin: https://olivierlehner.pl` i `Referer: https://olivierlehner.pl/app/<appSlug>` (stara domena, historycznie), temat `FEEDBACK: <appName> — <appSlug>`, `_template: "table"`, `_captcha: "false"`, pola: `APLIKACJA`, `wiadomosc`, `email`. Uwzględnia odpowiedź `success` i przypadek „Activation”.
+- **Ważne zachowanie:** jeśli oba providery zawiodą, endpoint i tak zwraca `200 { ok: true, id }` (feedback zostaje przynajmniej w logach), a w konsoli pojawia się ostrzeżenie. Nie ma serwerowego rate-limitu ani trwałej bazy zgłoszeń.
+- `.env.example`:
+  ```dotenv
+  # Feedback — działa bez niczego (FormSubmit → olivierlehner1@gmail.com)
+  # RESEND_API_KEY=re_xxx
+  # FEEDBACK_TO=olivierlehner1@gmail.com
+  # RESEND_FROM="Feedback <feedback@olivierlehner.pl>"
+  ```
+
+---
+
+## 8. Wsparcie / płatności
+
+- **Stripe:** `https://donate.stripe.com/5kQ5kDfGIbj18C4b4Qao801` (bieżący link od commita `ea3b0e3`; wcześniejszy link zmieniony).
+- **PayPal:** `https://paypal.me/OlivierLehner2006`.
+- Oba linki są otwierane w nowej karcie (`target="_blank" rel="noopener noreferrer"`).
+- Wizualnie opcje są przedstawione jako białe „logotypy” (Apple Pay / G Pay / karta dla Stripe; PayPal) w panelach z hoverem.
+- Historia: wcześniej w modalach był też badge BLIK (usunięty w `ea3b0e3`); pierwsza wersja używała prostego alertu/placeholdera (README nadal to opisuje). Obecnie nie ma backendu płatności — to zwykłe linki zewnętrzne.
+
+---
+
+## 9. SEO i metadane
+
+### Globalne (`src/app/layout.tsx`)
+
+- `metadataBase`: `https://www.olivierlehner.xyz`
+- `title.default`: `Olivier Lehner — Apps`; szablon: `%s — Olivier Lehner`
+- `description`: „Olivier Lehner — aplikacje na macOS i web które oszczędzają czas. Remo (sticky notes), Memo (mapy myśli), Always On The Top (pin okien). Surowe, szybkie, bez subskrypcji.”
+- `keywords`: Olivier Lehner, Remo, Memo, Always On The Top, aplikacje macOS, sticky notes mac, mapy myśli mac, mind map macOS, pin window on top macOS
+- `authors`, `creator`: Olivier Lehner
+- `alternates.canonical`: `/`
+- `openGraph`: `website`, `pl_PL`, `siteName`, `url` www, image `/logo-pixel.png` (deklarowane 1200×630), title „Olivier Lehner — Apps”, opis bez Memo (stale — patrz sekcja 14)
+- `twitter`: `summary_large_image`, te same obrazki/tytuły
+- `robots`: `index, follow`, googleBot z `max-image-preview: large`, `max-snippet: -1`
+- **JSON-LD** (jeden blok w `layout.tsx`, `@graph`):
+  - `WebSite`: nazwa `Olivier Lehner — Apps`, URL `https://www.olivierlehner.xyz`, `inLanguage: ["pl","en"]`;
+  - `Person`: `name: "Olivier Lehner"`, `url: "https://olivierlehner.xyz"` (bez `www`), `sameAs: "https://www.linkedin.com/in/olivier-lehner/"`, `jobTitle: "Menedżer ds. treści"`.
+
+### Podstrony (`/app/[slug]`)
+
+- `title` absolutny: `<Nazwa> — Olivier Lehner`.
+- `description`: `<Nazwa>: <description.pl> (<os>, <size>)`.
+- `canonical`: `https://www.olivierlehner.xyz/app/<slug>`.
+- OpenGraph: `type: article`, `locale pl_PL`, tytuł, opis `description.pl`, `og:image` = pierwszy z `screenshots` niebędący `.mp4` (fallback `icon`).
+- Twitter: `summary_large_image` z tym samym obrazem.
+- JSON-LD `SoftwareApplication`: `name`, `url`, `applicationCategory: "UtilitiesApplication"`, `operatingSystem`, `softwareVersion`, `description: app.description.en`, `author` Person (Olivier Lehner, `url` www), `offers` z ceną `0` i walutą `PLN`.
+- Strona serwerowa (`page.tsx`) oddzielona od klienta (`AppDetailClient.tsx`), żeby Google widziało treść i unikalne metadane (refaktor z `0c95abb`).
+
+### Techniczne SEO
+
+- `robots.ts`: `User-Agent: *`, `Allow: /`, `Sitemap: https://www.olivierlehner.xyz/sitemap.xml`.
+- `sitemap.ts`: `/` (`lastModified: new Date()`, `daily`, priority 1) + każda apka `/app/[slug]` (`lastModified` z `updatedAt`, `weekly`, priority 0.8).
+- Domena: `https://www.olivierlehner.xyz` jest kanoniczna; `olivierlehner.xyz` (apex) przekierowuje na `www` (308 wg sesji). Live sprawdzone 2026-12-18: `/robots.txt`, `/sitemap.xml` (4 URL-e: `/`, `/app/memo`, `/app/remo`, `/app/always-on-the-top`), `/` → 200, tytuł OK; `/app/memo` → tytuł `Memo — Olivier Lehner`, canonical OK, `softwareVersion: 1.0.0`.
+- Brak Google Analytics / pixel / cookies. Brak weryfikacji Search Console w kodzie (integracja po stronie użytkownika).
+
+---
+
+## 10. Deploy i środowisko
+
+- **GitHub:** `o-lehner/olivier-lehner`, publiczne, branch `main`; remote `origin https://github.com/o-lehner/olivier-lehner.git`.
+- **Vercel:** projekt podłączony do repo; **`git push origin main` automatycznie buduje i publikuje** (zwykle ~30–60 s). Brak lokalnego `.vercel` w repo. Nie ma potrzeby ręcznego `vercel --prod`.
+- **Domena:** `https://www.olivierlehner.xyz`; DNS/HTTPS obsługiwane przez Vercel (domena kupiona w Spaceship, historyczne rekordy A/CNAME zmieniane w sesji).
+- **Funkcja serverless:** `/api/feedback` (Route Handler) działa na Vercel Functions; logi dostępne w Vercel. Zmienne środowiskowe (`RESEND_API_KEY`, `FEEDBACK_TO`, `RESEND_FROM`) ustawiane w Vercel, opcjonalne.
+- **Lokalnie:**
+  ```bash
+  cd ~/Documents/olivier-lehner
+  npm install
+  npm run dev      # http://localhost:3000
+  npm run build    # weryfikacja przed commitem
+  npm run start    # serwowanie produkcyjnego builda lokalnie
+  npm run lint
+  ```
+  Brak skryptu testowego i brak testów automatycznych — głównym sprawdzianem jest `npm run build` + ręczna weryfikacja/curl.
+- **Artefakty:** DMG, ikony i screeny są commitowane bezpośrednio do repo (GitHub → Vercel jako statyki). Limit GitHuba: 100 MB na plik; `Memo.dmg` musi być < 100 MB (stosujemy ULMO lzma).
+- **Next dev a AGENTS.md:** `next dev` potrafi dopisywać blok `<!-- BEGIN:nextjs-agent-rules -->…<!-- END:nextjs-agent-rules -->` w `AGENTS.md`. Nie usuwaj tego bloku; zmiany rób poza nim.
+
+---
+
+## 11. Historia i decyzje — co się sprawdziło, a co nie
+
+Chronologia na podstawie 71 commitów (48 z września 2026, 23 z grudnia 2026) i sesji OpenCode.
+
+### 11.1. Kamienie milowe
+
+| Data | Commit / wydarzenie | Co się stało |
+|---|---|---|
+| 2026-09-01 | `a17bcc0`, `c16ffe5` | Start Next.js; strona w stylu opencode z 3 mockami (SzybkiZapis, MergePro, Katalog Stron), PL/EN |
+| 2026-09-01 | `d4a6df1`–`9e0455f` | Dopracowanie stylu opencode (kolumna 1080px, tła, mono, bordery, logo); podmiana mocków na prawdziwe **Remo 1.1** + PayPal |
+| 2026-09-01 | `95918f2`–`4d7e807` | Uproszczenie podstrony apki, prawdziwa ikona i opis Remo |
+| 2026-09-02 | `e8c6953`–`8f2881e` | Stripe donate link, centrowanie modala, powiększenie ikon płatności |
+| 2026-09-02 | `45b3514`, `0e06fa5`–`7856d48` | Ikona z efektem 3D, prawdziwe screeny Remo, galeria 16:10, in-page lightbox, kompresja/opiski |
+| 2026-09-02 | `2f8a53c`–`d114886` | Układ detalu 3/4 + 1/4 (JĘZYKI), rozmiar/OS, usunięcie pigulki wersji |
+| 2026-09-02 | `6760ecb`–`f6445ce` | Animowany kot przy `WESPRZYJ`, mocniejszy hover, poprawki pozycji kota |
+| 2026-09-03 | `acc39c5` | **Always On The Top 1.0** + prosty feedback + wideo w screenshotach |
+| 2026-09-03 | `21f31fe`, `30dc8af`, `8026373` | Mobile: sam header z logo + fixed bottom bar; kompresja mediów; ikona detalu 96px |
+| 2026-09-06 | `0c95abb` | SEO: canonical na `olivierlehner.xyz`, sitemap, robots, per-app metadata + JSON-LD; podział detalu na server/client |
+| 2026-09-06 | `ea3b0e3` | Nowy link Stripe, usunięcie BLIK |
+| 2026-09-06 | `0c95abb` + sesja | Domena `olivierlehner.xyz` podpięta (Vercel), Search Console, sitemap |
+| 2026-12-16 | `58cbd19` i seria `d934930`–`be0a7e4` | **Memo** dołącza do strony: Electron, mapy myśli, ikona (kilka iteracji), zrzuty, demo MP4, poprawka checkboxa, finalny build, featured block |
+| 2026-12-16 | `88654d8` | Featured Memo na homepage + adaptacyjny mark w apce; nowy build |
+| 2026-12-16 | `9f2679f` | Memo: kontrola obrazów w węzłach, grubość strzałek, nowy build ULMO 74 MB i nowe screeny; LinkedIn + Person JSON-LD |
+| 2026-12-16 | `3a8658c`, `ac036bf`, `5bc6efa`, `a3a9059` | Memo PL/EN, szybkie `+`, pełna ikona na homepage, poprawki plusów/rozwijania; buildy na stronie |
+| 2026-12-17 | `434c8df`, `1836362`, `f7e758e`, `0be45e2`, `1fbffa5` | Remo: nowy DMG 1.5 MB, eksperymentalna galeria 2026-12 → przywrócenie oryginalnych 5 screenów, nazwa „Remo” |
+| 2026-12-17 | `c4f1608` → `1db9a5f` | Memo: publikacja nowego drag/drop z szarymi podpowiedziami → użytkownik zgłasza „podgląd się psuje” → **revert strony do starego DMG** (`1db9a5f`), przywrócenie starej apki w `/Applications` |
+| 2026-12-19 | lokalnie (niezacommitowane) | **Sekcja „O mnie”** na homepage (`AboutSection`): samo zdjęcie `public/olivier.jpg` bez ramki (tylko delikatny fioletowy cień), z ciężką, subtelną animacją (interpolacja `rAF` z bezwładnością): reveal, dryf przy scrollu (±6 px), delikatny tilt 3D (±4°/±5,5°/±0,7°) zamiast powiększania i „latarnia koloru” (88 px) za kursorem odsłaniająca wyłącznie kolorową wersję zdjęcia (bez fioletu); bio PL/EN jako swobodna parafraza profilu (Microsoft 365, SharePoint, Teams, AI, zdalna ekipa, Excel/Word/Power Automate, zdanie o apkach i puenta) bez tagów i lokalizacji; usunięty kiczowaty easter egg „boop”/dymek; nowy easter egg „design mode / blueprint” po kliknięciu zdjęcia (kierunek wybrany): cała widoczna strona na 3,8 s staje się widokiem z Figmy (grayscale backdrop, siatka, fioletowe ramki z uchwytami i etykietami wymiarów wszystkich widocznych bloków, kaskadowe wejście, toolbar `olivier-lehner.fig`, wyjście auto/klik/Esc); blokada przeciągania/pobierania, link LinkedIn w stylu strony; dodane też `AGENTS.md`/`README.md`/`PROJECT.md` (żywy opis projektu) |
+| 2026-12-20 | lokalnie (niezacommitowane) | **Nowe bio PL/EN** (3 akapity od użytkownika, bez tagów) + **przebudowa easter eggu „design mode”**: cała przewijalna strona (bez blokady scrolla) zamiast widocznego viewportu; wejście płynne — przyciemnienie fade jak hover (`bpDimIn` 1,2 s), budowanie od dołu strony przez 5 s (ramki „slajdem hover”, linie rysowane po kolei `stroke-dashoffset`, napisy typewriterem `steps`, uchwyty), hold 3 s, odwracanie 5 s od dołu (lustrzane `bpTypeOut`/`bpUndraw`/`bpSlideOut` itd.); dodany duży kursor macOS z zaznaczaniem (Screen Studio-like, tylko desktop) i szkielet zdjęcia `public/olivier-skeleton.jpg` zsynchronizowany z prześwietleniem strony (wraca do normalnego zdjęcia przy końcu odwracania); `Esc`/klik uruchamia odwracanie; zweryfikowane desktop 1440 / mobile 390 / PL-EN / reduced-motion, scroll w trakcie działa, 0 błędów |
+| 2026-12-20 | `e8b49ad` (Memo) + publikacja strony | **Memo NA STRONIE:** nowy build z lokalnych źródeł — zwijanie gałęzi (przyciski, liczniki, animacja 420 ms zakotwiczona na krawędzi), plusy tylko po wewnętrznej stronie węzła (dodają gałąź obok), 4 plusy wokół roota z rozwijaniem zwiniętych boków, płynny hover plusa bez migotania, przywrócony podgląd przeciągania z podświetleniem celu, **zapamiętywany globalnie wygląd nowych gałęzi** (`mymind:newStyle`) i **naprawiony eksport** (menu pod przyciskiem strzałki: PDF/PNG/JPEG/SVG/.memo/Markdown/Import; wcześniej menu i funkcje eksportu zniknęły z `ui.js` przy refaktorze PL/EN; dodatkowo naprawiono pozycjonowanie węzłów w SVG/PNG/PDF — `left/top` z computed style nadpisywane `!important`, bo `left:auto` z inline styles wygrywało). Nowy ULMO DMG 75 687 417 B (`72 MB`), `apps.ts` (`size`, `updatedAt`, opis, funkcje), `PROJECT.md`; testy Electron (newstyle, export, fold, plusy, drag) 0 błędów |
+
+### 11.2. Co się sprawdziło
+
+- **Estetyka opencode:** ciemna wyśrodkowana kolumna z borderami, wszędzie mono, fioletowy akcent — zaakceptowana i rozwijana od pierwszego dnia.
+- **Podział mobile/desktop:** na mobile header tylko z wycentrowanym logo, a `PL/EN + WSPIERAJ + kot` w przypiętym pasku dolnym; desktop zachowuje oryginalne kontrolki w headerze. (Próba zmiany desktopu przy okazji mobile została cofnięta.)
+- **Featured Memo na homepage:** dwukolumnowy blok z **pełną ikoną aplikacji** + dużą nazwą `Memo_` + opisem + CTA + podglądem mapy w ramce okna. Użytkownikowi podoba się ta wersja i kazał ją zostawić.
+- **Galeria + lightbox** z obsługą wideo, klawiatury i przewijania — działa i jest używana na wszystkich podstronach.
+- **Feedback na maila bez konfiguracji:** FormSubmit działa od razu, Resend można włączyć później. Prosty formularz bez zbędnych pól.
+- **Rozdzielenie server/client na podstronie** — Google widzi treść i unikalne tytuły przy zachowaniu tego samego UI.
+- **Vercel + `git push`:** automatyczny deploy sprawdził się przy wszystkich publikacjach; brak potrzeby ręcznego CLI.
+- **ULMO dla DMG Memo:** pozwoliło zejść z ~96–106 MB do ~74 MB i ominąć limit GitHuba 100 MB.
+- **Ikony full-bleed na stronie:** pełna ikona wypełniająca kwadratowy box z zaokrągleniem nadawanym przez box wygląda spójnie dla wszystkich apek.
+- **Remo — oryginalna galeria:** po eksperymencie z 6 nowymi screenami wróciła stara piątka; nowe pliki zostały w repo jako alternatywa.
+- **LinkedIn + JSON-LD Person** osadzone bez zmian wizualnych strony.
+- **Sekcja „O mnie” (2026-12-19):** subtelna karta pod aplikacjami zamiast osobnej podstrony — nie rusza zaakceptowanego hero, featured Memo, nagłówka ani stopki; samo zdjęcie bez ramki i nakładek, z delikatnym fioletowym cieniem (czarno-białe, kolor tylko w promieniu za kursorem — bez fioletu w promieniu) + ciężki, delikatny tilt 3D z interpolacją `rAF` zamiast powiększania, dryf przy scrollu, reveal; bio bez tagów jako parafraza (nie kopia) opisu z LinkedIn; easter egg po kliknięciu: wariant z dymkiem/„boop” odrzucony przez użytkownika jako kiczowaty; wybrany „Blueprint / tryb designera” — cała widoczna strona na ~3,8 s zmienia się w widok z Figmy (backdrop grayscale + siatka, ramki 1 px z uchwytami i etykietami wymiarów mierzone na żywo dla header/sekcji/H1/kart/zdjęcia/footer, kaskada 45 ms, toolbar w rogu, wyjście auto/klik/Esc, blokada scrolla na czas otwarcia); obrazów nie da się przeciągnąć/zapisać przez menu kontekstowe; respektuje `prefers-reduced-motion` (nakładka bez animacji). Zweryfikowano lokalnie w Chrome headless (desktop 1440, mobile 390, PL/EN): brak overflow i nachodzenia na mobilny pasek, brak borderu i nakładek (tylko 2 warstwy `img`), powolne doganianie kursora i łagodny powrót po `mouseleave`, klik/Enter/tap otwierają blueprint (8 ramek na desktopie, 5 na mobile — wszystkie etykiety w kadrze, bez nachodzenia siebie i toolbara, toolbar PL/EN), auto-zamknięcie po ~4,2 s, `Esc` i klik zamykają z fade-outem, ponowne otwarcie działa, scroll i tilt po zamknięciu wracają do normy, brak błędów konsoli, build i ESLint czyste.
+
+- **Design mode v2 (2026-12-20):** kierunek „od dołu strony + płynne, hoverowe przyciemnienie + szkielet zdjęcia + kursor macOS z zaznaczaniem” zaakceptowany wizualnie; strona w trakcie animacji pozostaje przewijalna (ramki w współrzędnych dokumentu, więc nie uciekają przy scrollu), budowanie 5 s → hold 3 s → odwracanie 5 s domyka się samo, `Esc`/klik tylko przyspiesza wyjście; kursor i zaznaczenie tylko na desktopie z precyzyjnym wskaźnikiem (na mobile ukryte); `prefers-reduced-motion` pokazuje gotowy blueprint od razu i zamyka po 3 s.
+
+### 11.3. Co się nie sprawdziło / zostało wycofane
+
+- **Nowy drag/drop i podgląd przypięcia gałęzi w Memo (commit `c4f1608`):** zamiast płynnego, starego podglądu (auto-reflow z podświetleniem poddrzewa i ścieżki) pojawiły się m.in. szare/przerywane znaczniki i inne zachowanie; użytkownik zgłosił „podgląd się psuje” i kazał wrócić do starej wersji na stronie. Strona wróciła do `1db9a5f`. W nowym buildzie z 2026-12-20 (`e8b49ad`) przywrócono starą animację podglądu (`.target`/podświetlenie celu) i opublikowano na stronie.
+- **Eksperymentalne zmiany plusów w Memo:** użytkownik wielokrotnie odrzucał poszczególne iteracje (dwa plusy widoczne od razu po obu stronach, krzywe centrowanie, nachodzenie plusów sąsiednich węzłów, plus po złej stronie po przeniesieniu gałęzi). Zaakceptowany i opublikowany kierunek (2026-12-20): jeden plus pokazywany po najechaniu po wewnętrznej stronie węzła (dodaje gałąź obok), z fade ~0.13 s i bez nachodzenia; 4 plusy wokół roota.
+- **Nowe wersje AOTT v4/v5 lokalnie:** zbudowane i zainstalowane na PC, ale **nie opublikowane** na stronie; strona nadal ma 1.0.
+- **Próba zmiany wyglądu desktopu przy poprawkach mobile:** natychmiast cofnięta — desktop ma zostać jak był.
+- **Wcześniejsze pomysły na hero (inne warianty):** wybrany został wariant 1 — animowany JSON.
+- **Mocki (SzybkiZapis, MergePro, Katalog Stron):** usunięte, zostały puste katalogi w `public/screenshots/`.
+- **`&quot;` w animowanym JSON:** naprawione przez bezpośrednie renderowanie cudzysłowów.
+- **DMG > 100 MB:** push do GitHuba odrzucony (`GH001`); rozwiązaniem jest ULMO.
+- **„REMO” wielkimi literami:** zmienione na „Remo” wszędzie na stronie i w danych.
+
+---
+
+## 12. Znane rozbieżności, dług techniczny i pułapki
+
+### Krytyczne dla publikacji
+
+1. **Memo na stronie vs `/Applications/Memo.app`.** Na stronie (od 2026-12-20): nowy build 75 687 417 B z `o-lehner/memo` (`e8b49ad`). `/Applications/Memo.app` to nadal stara, przywrócona wersja — nie podmieniano jej bez zgody użytkownika. Źródła i build lokalny są zsynchronizowane z tym, co na stronie (`app.asar` identyczny).
+2. **AOTT na stronie ≠ lokalny projekt.** Strona: 1.0 z 2026-09-03. Lokalnie: v5 z 17 grudnia, zainstalowane w `/Applications`. Brak decyzji o aktualizacji strony.
+3. **Remo na stronie vs lokalne źródła.** Strona: 1.1. Lokalne repo ma niezacommitowane zmiany PL/EN; nie zostały wydane jako nowy DMG na stronie.
+4. **`README.md` jest przestarzały.** Nadal opisuje 3 mocki, placeholdery, `alert()` przy donate, „zero zaokrągleń”, `Hero` z terminalem itd. Nie traktuj go jako źródła stanu; służy tylko do podstawowych komend. Docelowo warto go skrócić i odesłać do `PROJECT.md`.
+
+### Drobny dług techniczny / niespójności
+
+- `src/lib/i18n.tsx`: nieużywany `count: "3 aplikacje"` — grozi nieaktualnością przy zmianie liczby apek; część kluczy nieużywana.
+- `src/components/AppCard.tsx`: podtytuły zaszyte po `slug`; nowa apka dostanie domyślnie „apka sticky notes”.
+- `src/app/page.tsx`: `memo` jest wymagane przez `apps.find(...)!`; `Brak wyników` po polsku tylko; część tekstów w `AnimatedJson` po angielsku niezależnie od języka; featured Memo ma zaszyte teksty PL/EN inline.
+- `src/components/FeedbackSection.tsx`: zawsze `type: "other"` mimo że API wspiera `feature`/`bug`/`other`; brak wyboru typu w UI; limit 30 s tylko po stronie klienta.
+- `src/app/api/feedback/route.ts`: brak serwerowego rate-limitu; przy awarii obu providerów nadal zwraca `ok: true` (feedback tylko w logu); FormSubmit używa starej domeny `olivierlehner.pl` w `Origin`/`Referer`; logowanie zawiera IP i User-Agent.
+- `src/app/layout.tsx`: `og:description` i `twitter:description` nie wymieniają Memo; `Person.url` to `https://olivierlehner.xyz` (bez `www`), podczas gdy canonical/metadataBase to `www`. Drobna niespójność do ujednolicenia przy okazji.
+- `AppDetailClient.tsx`: `longDescription`, `steps`, `features`, `updatedAt`, `version` i `githubUrl` nie są prezentowane w UI (mimo że są w `apps.ts` i częściowo w README). Przy dodawaniu apki warto je uzupełnić, ale nie liczyć na ich wyświetlanie.
+- Duplikaty i nieużywane pliki w `public/`: `downloads/Remo-1.1.dmg` (duplikat `Remo.dmg`), `downloads/README.txt`, `hero-step1.png`, `memo-mark-white.png` (po zmianie featured na pełną ikonę), `file.svg`, `globe.svg`, `next.svg`, `vercel.svg`, `window.svg`, puste katalogi `screenshots/{katalog-stron,merge-pro,szybki-zapis}`.
+- Ikony/pliki źródłowe w `public/` i `src/app/` mają duplikaty (Next generuje favicon/icon/apple-icon; w `public/` są kopie) — zachować ostrożność przy podmianie.
+- Brak testów automatycznych i skryptu `test`; przed publikacją wymagany `npm run build` i sprawdzenie kluczowych ścieżek (home, `/app/memo`, `/app/remo`, `/app/always-on-the-top`, `/sitemap.xml`, `/robots.txt`, `/downloads/Memo.dmg`).
+- Uwaga na `next dev` i `AGENTS.md`: blok Next.js jest zarządzany automatycznie; dodawaj treść poza nim.
+
+---
+
+## 13. Plany i kierunki
+
+### 13.1. Memo (priorytet bieżący)
+
+- [x] **Przywrócona stara animacja podglądu przypięcia gałęzi** (podgląd na żywo + podświetlenie celu) przy zachowaniu nowego zachowania plusów (jeden plus po najechaniu po stronie kursora, fade, brak nachodzenia) — w źródłach i na stronie (`e8b49ad`).
+- [x] **Globalne zapamiętywanie wyglądu nowych gałęzi** (kształt, wypełnienie, kolor/wielkość tekstu, pogrubienie/kursywa, kolor gałęzi; `mymind:newStyle`; reset przez „Domyślny styl”).
+- [x] **Naprawiony eksport** — przywrócone menu eksportu (PDF/PNG/JPEG/SVG/.memo/Markdown/Import) i poprawione renderowanie węzłów w SVG/PNG/PDF.
+- [x] **Publikacja nowego builda** — ULMO DMG 75 687 417 B na stronie, `apps.ts` + `PROJECT.md`, commit i push (2026-12-20), weryfikacja live.
+- [ ] **Nie ruszać drag/moving** bez uzgodnienia z użytkownikiem (stary podgląd przywrócony i zaakceptowany; nie wracać do „tragicznych” znaczników).
+- [ ] `/Applications/Memo.app` pozostaje starą wersją — zainstalować nowy build tylko na wyraźną prośbę użytkownika.
+- [ ] Ewentualne kolejne uwagi użytkownika do nowego builda: testować lokalnie (okno testowe bez fokusa), zbierać poprawki, potem nowy ULMO DMG, `apps.ts` (`size`, `updatedAt`), `npm run build`, nowy commit i push (nigdy `--amend` na już wypchniętym commicie), weryfikacja live.
+- [x] Wcześniejsze funkcje Memo (w źródłach i na stronie): PL/EN jednym przełącznikiem, szybkie `+`, grubość strzałek, kontrola obrazów w węzłach, autosave, eksporty, motywy, cofanie, zwijanie gałęzi, podgląd przeciągania.
+
+### 13.2. Strona / treści
+
+- [ ] Rozważyć aktualizację **Always On The Top** na stronie do lokalnego v5 (nowy DMG, wersja, opis, być może screeny) — tylko po decyzji użytkownika i testach.
+- [ ] Rozważyć wydanie nowego DMG **Remo** z lokalnymi zmianami PL/EN (wersja, opis, ewentualne screeny) — obecny wpis 1.1 i oryginalna galeria mają zostać, dopóki nowy build nie będzie gotowy.
+- [ ] Uporządkować `README.md` (odesłanie do `PROJECT.md`, usunięcie nieaktualnych moków/placeholderów).
+- [ ] Ewentualnie dodać wybór typu feedbacku (`feature`/`bug`/`other`) w UI i lepszą obsługę błędów wysyłki; rozważyć zmianę `Origin`/`Referer` FormSubmit na `.xyz` po teście dostarczalności.
+- [ ] Ewentualnie ujednolicić `www` w `Person.url`, zaktualizować `og:description`, usunąć nieużywane pliki z `public/`.
+- [ ] Ewentualnie dodać apkę kategorii `web` (obecnie filtr Web jest pusty) lub kolejne aplikacje — wymaga wpisu w `apps.ts`, ikony, pobrań, screenów i ewentualnej poprawki podtytułów w `AppCard`.
+- [x] Lokalnie dodana sekcja „O mnie” (`AboutSection.tsx`) z linkiem LinkedIn i zdjęciem; **do potwierdzenia publikacji** (commit + push na `main` wywoła deploy Vercel).
+
+### 13.3. Pomysły / opcje biznesowe (nierozstrzygnięte)
+
+- W sesji o monetyzacji rozważano model „darmowe + symboliczne wsparcie” (obecny), GitHub Sponsors / Sponsorware, Gumroad/LemonSqueezy, Ko-fi/Buy Me a Coffee, Mac App Store oraz Setapp. **Nie podjęto wiążącej decyzji** — obecnie działają wyłącznie linki Stripe i PayPal.
+- Rozważano promocję przez LinkedIn (wygenerowany post i grafika `~/Desktop/Memo-LinkedIn.png` / `projects/memo/linkedin-post.png`), Reddit `r/macapps`, Product Hunt, Hacker News, `awesome-macos`, Homebrew Tap. Nic z tego nie jest zaimplementowane w repo.
+
+---
+
+## 14. Zasady aktualizacji tego dokumentu
+
+Ten plik ma być **żywy**. Traktuj go jak `AGENTS.md`/`CLAUDE.md` dla całego projektu: uniwersalny kontekst, który każdy nowy agent powinien przeczytać przed pracą.
+
+### Kiedy aktualizować
+
+Zaktualizuj `PROJECT.md` w tym samym commicie (lub przed raportem końcowym), gdy zmieniasz:
+
+1. listę aplikacji, ich wersje, rozmiary, linki pobrań, ikony, screeny, języki, opisy lub status publikacji (sekcje 2, 5.4, 11);
+2. wygląd/UX stron, komponenty, nawigację, modale, animacje lub design system (sekcje 3–4);
+3. API feedbacku, walidację, providery e-mail, zmienne środowiskowe lub płatności (sekcje 7–8);
+4. SEO, domenę, canonical, JSON-LD, sitemap/robots (sekcja 9);
+5. sposób deployu, branch, repo, domenę, komendy (sekcja 10);
+6. decyzje „co się sprawdziło / co wycofano”, nowe pułapki i dług techniczny (sekcje 11–12);
+7. plany, priorytety, rzeczy wstrzymane lub wymagające zgody użytkownika (sekcja 13).
+
+### Jak aktualizować
+
+- Zaktualizuj datę w nagłówku („Ostatnia aktualizacja dokumentu”) i — jeśli weryfikowałeś produkcję — „Ostatnia weryfikacja live”.
+- Pisz zwięźle, po polsku, konkretnie: fakty, pliki, komendy, statusy. Zaznaczaj, co jest **na stronie**, a co tylko **lokalnie**.
+- Nie wpisuj sekretów, kluczy API, tokenów sesji ani haseł. Publiczne linki (Stripe, PayPal, LinkedIn, profil e-mail widoczny na stronie) są OK.
+- Zmieniając zachowanie, dopisz wpis w historii/decyzjach oraz — jeśli coś wycofano — wyraźnie zaznacz, że jest wycofane i dlaczego.
+- Zaktualizuj też `AGENTS.md`/`CLAUDE.md`, jeśli zmieniają się ogólne zasady pracy (nie ruszaj automatycznego bloku Next.js).
+- Przed commitem: `npm run build` (jeśli zmieniałeś stronę) i szybki przegląd diffu tego pliku.
+
+### Statusy, których używamy
+
+- **NA STRONIE / LIVE** — zmiana jest w `main`, wypchnięta i potwierdzona na `https://www.olivierlehner.xyz`.
+- **LOKALNIE / NIEPUBLIKOWANE** — zmiana istnieje tylko w plikach lub lokalnym buildzie; nie jest na stronie.
+- **WSTRZYMANE** — temat świadomie odłożony (np. aktualizacja AOTT na stronie, instalacja nowego Memo w `/Applications`).
+- **WYMAGA ZGODY** — nie publikować / nie instalować globalnie bez wyraźnej zgody użytkownika.
+- **WYCOFANE** — zmiana była, została cofnięta; podaj commit i powód.
+
+---
+
+## 15. Szybkie checklisty operacyjne
+
+### Dodanie nowej aplikacji na stronę
+
+1. Dodaj wpis do `apps` w `src/lib/apps.ts` (wszystkie pola z sekcji 5.4; `slug`, `category`, `description` PL/EN, `languages`, `updatedAt`).
+2. Wrzuć ikonę do `public/icons/<slug>.png` lub podaj znak.
+3. Wrzuć plik pobrania do `public/downloads/` (jeśli macOS) i podaj `downloadUrl`; dla apki web użyj `websiteUrl`.
+4. Wrzuć screeny/wideo do `public/screenshots/<slug>/` i wpisz ścieżki w `screenshots`.
+5. Sprawdź `AppCard.tsx` — podtytuł karty jest zaszyty po `slug`; dodaj obsługę nowej apki albo zaakceptuj domyślny.
+6. `npm run build`, sprawdź `/`, `/app/<slug>`, `/sitemap.xml`, `/robots.txt`.
+7. Zaktualizuj ten plik (sekcje 2, 11, ewentualnie 5.4), `git add`, commit, `git push`.
+8. Po ~1 min sprawdź live: tytuł, canonical, JSON-LD, pobranie.
+
+### Aktualizacja builda istniejącej apki
+
+1. Zbuduj i przetestuj nową wersję w projekcie źródłowym.
+2. Sprawdź rozmiar DMG: **< 100 MB** (dla dużych Electronów użyj kompresji ULMO; nie commituj UDZO > 100 MB).
+3. Podmień plik w `public/downloads/`, zaktualizuj `size` (i `version`/`updatedAt`, jeśli się zmieniły) w `apps.ts`; jeśli zmienił się wygląd — podmień screeny i listę w `screenshots`.
+4. `npm run build`, zweryfikuj lokalnie, zaktualizuj ten plik, commit, push.
+5. Potwierdź live `content-length` pliku i treść podstrony.
+6. Dla Memo: **najpierw zgoda użytkownika**; testuj lokalnie w Electronie (harnessy `*-test.js`), publikuj dopiero po zielonych testach.
+
+### Edycja samej treści / wyglądu strony
+
+- Teksty globalne: `src/lib/i18n.tsx`; treści apek: `src/lib/apps.ts`; layout/SEO: `src/app/layout.tsx`; strona główna: `src/app/page.tsx`; detal: `src/app/app/[slug]/AppDetailClient.tsx` (UI) i `page.tsx` (SEO); style globalne: `src/app/globals.css`.
+- Po zmianie: `npm run build`, sprawdź PL i EN oraz mobile/desktop (breakpoint `sm` = 640 px), zaktualizuj ten plik, commit, push (jeśli użytkownik chce publikować).
+
+---
+
+## 16. Źródła historyczne
+
+- Kod i assety w tym repo (stan `main` z 2026-12-20; wcześniej `1db9a5f`).
+- Historia git: 71 commitów, `git log --reverse --date=iso --pretty='%h | %ad | %s'`.
+- Lokalna baza sesji OpenCode (`~/.local/share/opencode/opencode.db`, czytana tylko do odczytu) — wykorzystane sesje:
+  - start strony i mocki (1 wrz 2026),
+  - pierwsze prawdziwe apki, styl, płatności, mobile, SEO, feedback, Always On The Top (1–6 wrz 2026),
+  - Remo — fonty, PL/EN, badge Docka (1 wrz 2026),
+  - **Memo — mapa myśli** (16–18 gru 2026): instalacja, ikony, buildy, funkcje, decyzje o plusach, eksperymenty z drag/drop, publikacje i revert,
+  - **Przeniesienie i build Always On The Top** (17 gru 2026): v4/v5 lokalnie,
+  - bieżąca sesja analityczna (18–19 gru 2026), z której powstał ten dokument.
+- Lokalne projekty aplikacji: `~/Documents/projects/memo`, `~/Documents/projects/remo`, `~/Documents/projects/Always On The Top` (poza tym repo; nie są publicznie udostępnione).
+- `docs/remo-gallery-rollback.md` — instrukcja przełączania galerii Remo.
+
+---
+
+*Koniec dokumentu. Jeśli czytasz to jako agent: zanim cokolwiek zmienisz, sprawdź sekcję 12 (pułapki) i 13 (co jest wstrzymane / wymaga zgody), a po zmianie zaktualizuj ten plik.*
