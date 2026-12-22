@@ -110,10 +110,10 @@ async function sinkRedis(entry: Entry): Promise<SinkResult> {
 async function sinkTelegram(entry: Entry): Promise<SinkResult> {
   const cfg = telegramConfig();
   if (!cfg) return { channel: "telegram", ok: false, detail: "not configured" };
+  // only what matters: the message, the app, and the contact e-mail if it was given
   const text =
-    `📬 <b>Feedback: ${escapeHtml(entry.appName)}</b> (${escapeHtml(entry.appSlug)}) · <b>${escapeHtml(entry.type)}</b>\n` +
-    `👤 ${entry.contact ? escapeHtml(entry.contact) : "—"} · ${entry.lang.toUpperCase()} · ${entry.createdAt}\n\n` +
-    escapeHtml(entry.message);
+    `<b>${escapeHtml(entry.appName)}</b>\n\n${escapeHtml(entry.message)}` +
+    (entry.contact ? `\n\nEmail: ${escapeHtml(entry.contact)}` : "");
   try {
     const res = await fetch(`https://api.telegram.org/bot${cfg.token}/sendMessage`, {
       method: "POST",
@@ -133,8 +133,8 @@ async function sinkDiscord(entry: Entry): Promise<SinkResult> {
   const cfg = discordConfig();
   if (!cfg) return { channel: "discord", ok: false, detail: "not configured" };
   const content =
-    `📬 **Feedback: ${entry.appName}** (${entry.appSlug}) · ${entry.type}\n` +
-    `👤 ${entry.contact || "—"} · ${entry.lang.toUpperCase()} · ${entry.createdAt}\n\n${entry.message}`;
+    `**${entry.appName}**\n\n${entry.message}` +
+    (entry.contact ? `\n\nEmail: ${entry.contact}` : "");
   try {
     const res = await fetch(cfg.url, {
       method: "POST",
@@ -149,6 +149,29 @@ async function sinkDiscord(entry: Entry): Promise<SinkResult> {
   }
 }
 
+// Clean notification e-mail: only the feedback message, the app it came from and — if the author
+// left one — their e-mail address. No IP, ID, language, type, timestamps or other noise.
+function feedbackSubject(entry: Entry) {
+  return `Feedback: ${entry.appName}`;
+}
+
+function feedbackText(entry: Entry) {
+  const meta = [`Aplikacja: ${entry.appName}`];
+  if (entry.contact) meta.push(`Email: ${entry.contact}`);
+  return `${entry.message}\n\n${meta.join("\n")}`;
+}
+
+function feedbackHtml(entry: Entry) {
+  const meta = [`Aplikacja: ${escapeHtml(entry.appName)}`];
+  if (entry.contact) meta.push(`Email: ${escapeHtml(entry.contact)}`);
+  return (
+    `<div style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;line-height:1.6;color:#111">` +
+    `<p style="margin:0 0 18px;white-space:pre-wrap">${escapeHtml(entry.message)}</p>` +
+    `<p style="margin:0;color:#666;font-size:12px">${meta.join(" · ")}</p>` +
+    `</div>`
+  );
+}
+
 async function sinkResend(entry: Entry): Promise<SinkResult> {
   const cfg = resendConfig();
   if (!cfg) return { channel: "email", ok: false, detail: "not configured" };
@@ -159,9 +182,9 @@ async function sinkResend(entry: Entry): Promise<SinkResult> {
       body: JSON.stringify({
         from: cfg.from,
         to: [cfg.to],
-        subject: `[Feedback: ${entry.appName}] ${entry.type}`,
-        text: `Aplikacja: ${entry.appName} (${entry.appSlug})\nTyp: ${entry.type}\nLang: ${entry.lang}\nContact: ${entry.contact || "-"}\nIP: ${entry.ip || "-"}\nTime: ${entry.createdAt}\nID: ${entry.id}\n\n---\n\n${entry.message}`,
-        html: `<h2 style="margin:0">Feedback: ${escapeHtml(entry.appName)}</h2><p style="color:#666">Aplikacja: <b>${escapeHtml(entry.appName)}</b> (${escapeHtml(entry.appSlug)})</p><p><b>Lang:</b> ${entry.lang} | <b>Contact:</b> ${escapeHtml(entry.contact || "-")} | <b>ID:</b> ${entry.id}</p><hr/><p style="white-space:pre-wrap">${escapeHtml(entry.message)}</p>`,
+        subject: feedbackSubject(entry),
+        text: feedbackText(entry),
+        html: feedbackHtml(entry),
         reply_to: entry.contact && entry.contact.includes("@") ? entry.contact : undefined,
       }),
       cache: "no-store",
