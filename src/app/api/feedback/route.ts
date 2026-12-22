@@ -1,5 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 
+// Feedback pipeline: every submission is fanned out to all configured sinks in parallel and the
+// response is honest — `ok: true` only when at least one sink really delivered it.
+//   • Upstash Redis (REST)  → durable store, readable on /admin/feedback   (UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN, or KV_REST_API_URL + KV_REST_API_TOKEN)
+//   • Telegram bot          → instant push + permanent chat history        (TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID)
+//   • Discord webhook       → channel message + push notification          (DISCORD_WEBHOOK_URL)
+//   • Resend                → e-mail via API                               (RESEND_API_KEY, RESEND_FROM, FEEDBACK_TO)
+//   • console.log           → Vercel function logs (short retention, backup only)
+
 type Body = {
   appSlug?: string;
   appName?: string;
@@ -9,7 +17,161 @@ type Body = {
   lang?: string;
 };
 
+type Entry = {
+  id: string;
+  createdAt: string;
+  appSlug: string;
+  appName: string;
+  type: string;
+  message: string;
+  contact: string | null;
+  lang: "pl" | "en";
+  ip: string | null;
+  ua: string | null;
+};
+
+type SinkResult = { channel: string; ok: boolean; detail?: string };
+
 const ALLOWED_TYPES = new Set(["feature", "bug", "other"]);
+const SINK_TIMEOUT_MS = 6000;
+const REDIS_KEY = "olivier:feedback";
+const TO_FALLBACK = "olivierlehner1@gmail.com";
+
+// simple in-memory rate limit per warm serverless instance (5 messages / 10 min / IP)
+const hits = new Map<string, number[]>();
+const RATE_WINDOW_MS = 10 * 60 * 1000;
+const RATE_MAX = 5;
+function rateLimited(ip: string) {
+  const now = Date.now();
+  const list = (hits.get(ip) || []).filter((t) => now - t < RATE_WINDOW_MS);
+  if (list.length >= RATE_MAX) {
+    hits.set(ip, list);
+    return true;
+  }
+  list.push(now);
+  hits.set(ip, list);
+  if (hits.size > 5000) hits.clear();
+  return false;
+}
+
+function redisConfig() {
+  const url = (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "").replace(/\/+$/, "");
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "";
+  return url && token ? { url, token } : null;
+}
+
+function telegramConfig() {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chat = process.env.TELEGRAM_CHAT_ID;
+  return token && chat ? { token, chat } : null;
+}
+
+function discordConfig() {
+  const url = process.env.DISCORD_WEBHOOK_URL;
+  return url ? { url } : null;
+}
+
+function resendConfig() {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return null;
+  return {
+    key,
+    from: process.env.RESEND_FROM || "Feedback <onboarding@resend.dev>",
+    to: process.env.FEEDBACK_TO || TO_FALLBACK,
+  };
+}
+
+async function redisCommand(cmd: (string | number)[]): Promise<{ ok: boolean; result?: unknown }> {
+  const cfg = redisConfig();
+  if (!cfg) return { ok: false };
+  try {
+    const res = await fetch(`${cfg.url}/pipeline`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${cfg.token}`, "Content-Type": "application/json" },
+      body: JSON.stringify([cmd]),
+      cache: "no-store",
+      signal: AbortSignal.timeout(SINK_TIMEOUT_MS),
+    });
+    const data = (await res.json().catch(() => null)) as Array<{ result?: unknown; error?: string }> | null;
+    const first = Array.isArray(data) ? data[0] : null;
+    if (!res.ok || !first || first.error) return { ok: false };
+    return { ok: true, result: first.result };
+  } catch {
+    return { ok: false };
+  }
+}
+
+async function sinkRedis(entry: Entry): Promise<SinkResult> {
+  if (!redisConfig()) return { channel: "redis", ok: false, detail: "not configured" };
+  const r = await redisCommand(["LPUSH", REDIS_KEY, JSON.stringify(entry)]);
+  return { channel: "redis", ok: r.ok };
+}
+
+async function sinkTelegram(entry: Entry): Promise<SinkResult> {
+  const cfg = telegramConfig();
+  if (!cfg) return { channel: "telegram", ok: false, detail: "not configured" };
+  const text =
+    `📬 <b>Feedback: ${escapeHtml(entry.appName)}</b> (${escapeHtml(entry.appSlug)}) · <b>${escapeHtml(entry.type)}</b>\n` +
+    `👤 ${entry.contact ? escapeHtml(entry.contact) : "—"} · ${entry.lang.toUpperCase()} · ${entry.createdAt}\n\n` +
+    escapeHtml(entry.message);
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${cfg.token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: cfg.chat, text, parse_mode: "HTML", disable_web_page_preview: true }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(SINK_TIMEOUT_MS),
+    });
+    const data = (await res.json().catch(() => null)) as { ok?: boolean } | null;
+    return { channel: "telegram", ok: res.ok && !!data?.ok };
+  } catch {
+    return { channel: "telegram", ok: false };
+  }
+}
+
+async function sinkDiscord(entry: Entry): Promise<SinkResult> {
+  const cfg = discordConfig();
+  if (!cfg) return { channel: "discord", ok: false, detail: "not configured" };
+  const content =
+    `📬 **Feedback: ${entry.appName}** (${entry.appSlug}) · ${entry.type}\n` +
+    `👤 ${entry.contact || "—"} · ${entry.lang.toUpperCase()} · ${entry.createdAt}\n\n${entry.message}`;
+  try {
+    const res = await fetch(cfg.url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ content: content.slice(0, 1900), allowed_mentions: { parse: [] } }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(SINK_TIMEOUT_MS),
+    });
+    return { channel: "discord", ok: res.ok };
+  } catch {
+    return { channel: "discord", ok: false };
+  }
+}
+
+async function sinkResend(entry: Entry): Promise<SinkResult> {
+  const cfg = resendConfig();
+  if (!cfg) return { channel: "email", ok: false, detail: "not configured" };
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${cfg.key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: cfg.from,
+        to: [cfg.to],
+        subject: `[Feedback: ${entry.appName}] ${entry.type}`,
+        text: `Aplikacja: ${entry.appName} (${entry.appSlug})\nTyp: ${entry.type}\nLang: ${entry.lang}\nContact: ${entry.contact || "-"}\nIP: ${entry.ip || "-"}\nTime: ${entry.createdAt}\nID: ${entry.id}\n\n---\n\n${entry.message}`,
+        html: `<h2 style="margin:0">Feedback: ${escapeHtml(entry.appName)}</h2><p style="color:#666">Aplikacja: <b>${escapeHtml(entry.appName)}</b> (${escapeHtml(entry.appSlug)})</p><p><b>Lang:</b> ${entry.lang} | <b>Contact:</b> ${escapeHtml(entry.contact || "-")} | <b>ID:</b> ${entry.id}</p><hr/><p style="white-space:pre-wrap">${escapeHtml(entry.message)}</p>`,
+        reply_to: entry.contact && entry.contact.includes("@") ? entry.contact : undefined,
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(SINK_TIMEOUT_MS),
+    });
+    return { channel: "email", ok: res.ok };
+  } catch {
+    return { channel: "email", ok: false };
+  }
+}
 
 export async function POST(req: NextRequest) {
   let body: Body;
@@ -24,122 +186,100 @@ export async function POST(req: NextRequest) {
   const type = String(body.type || "").trim().toLowerCase();
   const message = String(body.message || "").trim();
   const contact = String(body.contact || "").trim().slice(0, 120);
-  const lang = body.lang === "en" ? "en" : "pl";
+  const lang: "pl" | "en" = body.lang === "en" ? "en" : "pl";
 
   if (!appSlug) return NextResponse.json({ error: lang === "pl" ? "Brak appSlug" : "Missing appSlug" }, { status: 400 });
   if (!ALLOWED_TYPES.has(type)) return NextResponse.json({ error: lang === "pl" ? "Nieprawidłowy typ" : "Invalid type" }, { status: 400 });
   if (message.length < 10) return NextResponse.json({ error: lang === "pl" ? "Wiadomość za krótka (min 10 znaków)" : "Message too short (min 10 chars)" }, { status: 400 });
   if (message.length > 2000) return NextResponse.json({ error: lang === "pl" ? "Wiadomość za długa (max 2000)" : "Message too long (max 2000)" }, { status: 400 });
 
-  // honeypot / spam: if message looks like URL spam with many links, soft-reject
+  // anti-spam: too many links
   const linkCount = (message.match(/https?:\/\//g) || []).length;
   if (linkCount > 3) {
     return NextResponse.json({ error: lang === "pl" ? "Za dużo linków" : "Too many links" }, { status: 400 });
   }
 
-  const entry = {
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
+  if (ip && rateLimited(ip)) {
+    return NextResponse.json(
+      { error: lang === "pl" ? "Za dużo wiadomości — spróbuj ponownie za chwilę." : "Too many messages — try again in a moment." },
+      { status: 429 }
+    );
+  }
+
+  const entry: Entry = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     createdAt: new Date().toISOString(),
     appSlug,
+    appName,
     type,
     message,
     contact: contact || null,
     lang,
-    ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null,
+    ip,
     ua: req.headers.get("user-agent")?.slice(0, 200) || null,
   };
 
-  // log always (Vercel Functions logs — backup)
-  console.log("[feedback]", JSON.stringify(entry));
+  const configured = [redisConfig(), telegramConfig(), discordConfig(), resendConfig()].filter(Boolean).length;
 
-  // ── Prosto na maila: Resend jeśli skonfigurowany, inaczej FormSubmit (0 config) ──
-  const FEEDBACK_TO = process.env.FEEDBACK_TO || "olivierlehner1@gmail.com";
-  const RESEND_API_KEY = process.env.RESEND_API_KEY;
-  const RESEND_FROM = process.env.RESEND_FROM || "Feedback <onboarding@resend.dev>";
+  // fan out to every configured sink in parallel (each has its own timeout, so a dead channel can
+  // never hang the request or swallow the message from the others)
+  const results = await Promise.all([sinkRedis(entry), sinkTelegram(entry), sinkDiscord(entry), sinkResend(entry)]);
+  const delivered = results.filter((r) => r.ok);
 
-  let emailSent = false;
+  // backup log (Vercel function logs, short retention — never the only place when a sink works)
+  console.log("[feedback]", JSON.stringify({ id: entry.id, app: appSlug, type, delivered: delivered.map((d) => d.channel), configured, at: entry.createdAt }));
 
-  if (RESEND_API_KEY) {
-    try {
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${RESEND_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from: RESEND_FROM,
-          to: [FEEDBACK_TO],
-          subject: `[Feedback: ${appName}] ${type}`,
-          text: `Aplikacja: ${appName} (${appSlug})\nTyp: ${type}\nLang: ${lang}\nContact: ${contact || "-"}\nIP: ${entry.ip || "-"}\nTime: ${entry.createdAt}\nID: ${entry.id}\n\n---\n\n${message}`,
-          html: `<h2 style="margin:0">Feedback: ${escapeHtml(appName)}</h2><p style="color:#666">Aplikacja: <b>${escapeHtml(appName)}</b> (${escapeHtml(appSlug)})</p><p><b>Lang:</b> ${lang} | <b>Contact:</b> ${contact || "-"} | <b>IP:</b> ${entry.ip || "-"} | <b>ID:</b> ${entry.id}</p><hr/><p style="white-space:pre-wrap">${escapeHtml(message)}</p>`,
-          reply_to: contact.includes("@") ? contact : undefined,
-        }),
-      });
-      if (res.ok) emailSent = true;
-      else {
-        const errText = await res.text();
-        console.error("[feedback:resend_failed]", res.status, errText);
-        if (res.status === 401 || res.status === 403) {
-          return NextResponse.json(
-            { error: lang === "pl" ? "Błąd konfiguracji Resend." : "Resend config error." },
-            { status: 500 }
-          );
-        }
-      }
-    } catch (e) {
-      console.error("[feedback:resend_error]", e);
-    }
+  if (!delivered.length) {
+    // keep the full entry in the logs as a last resort (searchable in Vercel dashboard → Logs)
+    console.warn("[feedback:undelivered]", JSON.stringify(entry));
+    return NextResponse.json(
+      {
+        ok: false,
+        id: entry.id,
+        error:
+          lang === "pl"
+            ? "Nie udało się zapisać wiadomości. Spróbuj ponownie lub wyślij ją e-mailem."
+            : "Could not deliver the message. Please try again or send it by e-mail.",
+      },
+      { status: 502 }
+    );
   }
-
-  // fallback: FormSubmit — działa bez żadnego klucza, po prostu na maila
-  if (!emailSent) {
-    try {
-      const fsRes = await fetch("https://formsubmit.co/ajax/8f54b7b7e2e6d6f58b8b12c14778d02b", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-          Origin: "https://olivierlehner.pl",
-          Referer: `https://olivierlehner.pl/app/${appSlug}`,
-        },
-        body: JSON.stringify({
-          _subject: `FEEDBACK: ${appName} — ${appSlug}`,
-          _template: "table",
-          _captcha: "false",
-          APLIKACJA: `${appName} (${appSlug})`,
-          wiadomosc: message,
-          email: contact || "-",
-        }),
-      });
-      const fsBody = await fsRes.json().catch(() => null);
-      console.log("[feedback:formsubmit]", fsRes.status, JSON.stringify(fsBody));
-      // FormSubmit zwraca 200 nawet przy "needs Activation" — sprawdzamy body.success
-      if (fsRes.ok && fsBody?.success !== "false") emailSent = true;
-      else if (fsBody?.message?.includes("Activation")) {
-        console.warn("[feedback] FormSubmit needs activation — check olivierlehner1@gmail.com for activate link");
-        // traktujemy jako sukces dla usera (mamy log), ale mail dojdzie dopiero po kliknięciu linka
-        emailSent = true;
-      } else if (!fsRes.ok) {
-        console.error("[feedback:formsubmit_failed]", fsRes.status, JSON.stringify(fsBody));
-      }
-    } catch (e) {
-      console.error("[feedback:formsubmit_error]", e);
-    }
-  }
-
-  // nawet jeśli email nie wyszedł, nie blokujemy usera — mamy log
-  // ale jeśli oba providery padły, daj znać że mail nie dotarł (log jest)
-  if (!emailSent) console.warn("[feedback] email not sent via any provider — only logged");
 
   return NextResponse.json({ ok: true, id: entry.id });
 }
 
-function escapeHtml(s: string) {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+// Admin read: GET /api/feedback?token=… → stored messages (newest first) from Upstash Redis.
+// Requires FEEDBACK_ADMIN_TOKEN (and UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN).
+export async function GET(req: NextRequest) {
+  const adminToken = process.env.FEEDBACK_ADMIN_TOKEN || "";
+  if (!adminToken) {
+    return NextResponse.json({ error: "FEEDBACK_ADMIN_TOKEN is not configured" }, { status: 503 });
+  }
+  const token = req.nextUrl.searchParams.get("token") || "";
+  if (token !== adminToken) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!redisConfig()) {
+    return NextResponse.json({ error: "Storage is not configured (UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN)" }, { status: 503 });
+  }
+  const r = await redisCommand(["LRANGE", REDIS_KEY, 0, -1]);
+  if (!r.ok) {
+    return NextResponse.json({ error: "Storage read failed" }, { status: 502 });
+  }
+  const raw = Array.isArray(r.result) ? (r.result as string[]) : [];
+  const items = raw
+    .map((s) => {
+      try {
+        return JSON.parse(s) as Entry;
+      } catch {
+        return null;
+      }
+    })
+    .filter(Boolean);
+  return NextResponse.json({ ok: true, count: items.length, items }, { headers: { "Cache-Control": "no-store" } });
 }
 
-// optional: block GET
-export async function GET() {
-  return NextResponse.json({ error: "Method not allowed" }, { status: 405 });
+function escapeHtml(s: string) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }

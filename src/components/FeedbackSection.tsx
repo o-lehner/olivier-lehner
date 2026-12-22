@@ -7,6 +7,7 @@ export default function FeedbackSection({ appSlug, appName }: { appSlug: string;
   const { lang } = useLang();
   const tr = (k: keyof typeof t) => t[k][lang];
 
+  const [type, setType] = useState<"feature" | "bug" | "other">("other");
   const [message, setMessage] = useState("");
   const [contact, setContact] = useState("");
   const [honey, setHoney] = useState("");
@@ -34,7 +35,7 @@ export default function FeedbackSection({ appSlug, appName }: { appSlug: string;
       const res = await fetch("/api/feedback", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ appSlug, appName, type: "other", message: message.trim(), contact: contact.trim(), lang }),
+        body: JSON.stringify({ appSlug, appName, type, message: message.trim(), contact: contact.trim(), lang }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || tr("feedbackError"));
@@ -81,6 +82,31 @@ export default function FeedbackSection({ appSlug, appName }: { appSlug: string;
             <form onSubmit={handleSubmit} className="mt-4 space-y-3">
               <input type="text" value={honey} onChange={(e) => setHoney(e.target.value)} className="hidden" tabIndex={-1} autoComplete="off" aria-hidden />
 
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[10px] font-mono tracking-widest text-zinc-500">{tr("feedbackTypeLabel")}</span>
+                {(
+                  [
+                    ["feature", tr("feedbackTypeFeature")],
+                    ["bug", tr("feedbackTypeBug")],
+                    ["other", tr("feedbackTypeOther")],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setType(value)}
+                    aria-pressed={type === value}
+                    className={`rounded-[8px] border px-3 py-1.5 text-[11px] font-mono tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8b5cf6]/60 ${
+                      type === value
+                        ? "border-[#8b5cf6]/70 bg-[#8b5cf6]/15 text-white"
+                        : "border-[#27272a] bg-[#09090b] text-zinc-400 hover:border-[#8b5cf6]/40 hover:text-zinc-200"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
               <textarea
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
@@ -100,7 +126,22 @@ export default function FeedbackSection({ appSlug, appName }: { appSlug: string;
                 className="w-full rounded-[10px] border border-[#27272a] bg-[#09090b] px-3.5 py-2.5 text-[13px] font-mono text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#8b5cf6]/60 focus:ring-1 focus:ring-[#8b5cf6]/20 transition-colors"
               />
 
-              {error && <div className="rounded-[10px] border border-[#ef4444]/30 bg-[#ef4444]/10 px-3.5 py-2 text-[12px] font-mono text-[#fca5a5]">{error}</div>}
+              {error && (
+                <div className="rounded-[10px] border border-[#ef4444]/30 bg-[#ef4444]/10 px-3.5 py-2 text-[12px] leading-5 font-mono text-[#fca5a5]">
+                  <p>{error}</p>
+                  {message.trim().length >= 10 && (
+                    <p className="mt-1.5">
+                      {lang === "pl" ? "Nie chcesz tracić wiadomości? " : "Don't want to lose your message? "}
+                      <a
+                        href={`mailto:olivierlehner1@gmail.com?subject=${encodeURIComponent(`Feedback: ${appName} (${type})`)}&body=${encodeURIComponent(`${message.trim()}${contact.trim() ? `\n\n${lang === "pl" ? "Kontakt" : "Contact"}: ${contact.trim()}` : ""}`)}`}
+                        className="text-[#c4b5fd] underline underline-offset-2 hover:text-white"
+                      >
+                        {lang === "pl" ? "Wyślij ją e-mailem" : "Send it by e-mail"}
+                      </a>
+                    </p>
+                  )}
+                </div>
+              )}
 
               <button
                 type="submit"
