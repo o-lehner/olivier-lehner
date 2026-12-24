@@ -4,6 +4,7 @@ import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { LanguageProvider } from "@/lib/i18n";
+import { Analytics } from "@vercel/analytics/next";
 import SiteEffects from "@/components/SiteEffects";
 import ScrollRuler from "@/components/ScrollRuler";
 
@@ -100,6 +101,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {/* site-wide behaviour: Lenis-like smooth wheel + reveal-on-scroll + right-edge ruler scrollbar */}
           <SiteEffects />
           <ScrollRuler />
+          {/* Vercel Web Analytics — page views / visitors in the Vercel dashboard (free on Hobby) */}
+          <Analytics />
           <noscript>
             <style>{`[data-reveal]{opacity:1!important;transform:none!important;filter:none!important;animation:none!important}`}</style>
           </noscript>
