@@ -24,8 +24,8 @@ export const metadata: Metadata = {
     default: "Olivier Lehner — Apps",
     template: "%s — Olivier Lehner",
   },
-  description: "Olivier Lehner — aplikacje na macOS i web które oszczędzają czas. Remo (sticky notes), Memo (mapy myśli), Always On The Top (pin okien). Surowe, szybkie, bez subskrypcji.",
-  keywords: ["Olivier Lehner", "Remo", "Memo", "Always On The Top", "aplikacje macOS", "sticky notes mac", "mapy myśli mac", "mind map macOS", "pin window on top macOS"],
+  description: "Olivier Lehner — aplikacje na macOS i web, które oszczędzają czas. Surowe, szybkie, bez subskrypcji.",
+  keywords: ["Olivier Lehner", "aplikacje macOS", "aplikacje web", "narzędzia produktywności", "aplikacje użytkowe", "bez subskrypcji"],
   authors: [{ name: "Olivier Lehner", url: "https://www.olivierlehner.xyz" }],
   creator: "Olivier Lehner",
   alternates: {
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "Olivier Lehner — Apps",
-    description: "Aplikacje na macOS i web które oszczędzają czas. Remo, Always On The Top.",
+    description: "Aplikacje na macOS i web, które oszczędzają czas. Surowe, szybkie, bez subskrypcji.",
     url: "https://www.olivierlehner.xyz",
     siteName: "Olivier Lehner — Apps",
     locale: "pl_PL",
@@ -50,7 +50,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Olivier Lehner — Apps",
-    description: "Aplikacje na macOS i web które oszczędzają czas.",
+    description: "Aplikacje na macOS i web, które oszczędzają czas. Surowe, szybkie, bez subskrypcji.",
     images: ["/logo-pixel.png"],
   },
   robots: {
