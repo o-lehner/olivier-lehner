@@ -14,8 +14,20 @@ export default function FeedbackSection({ appSlug, appName }: { appSlug: string;
   const [sending, setSending] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const canSubmit = message.trim().length >= 10 && !sending;
+
+  async function copyMessage() {
+    const text = `${message.trim()}${contact.trim() ? `\n\n${lang === "pl" ? "Kontakt" : "Contact"}: ${contact.trim()}` : ""}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -132,12 +144,15 @@ export default function FeedbackSection({ appSlug, appName }: { appSlug: string;
                   {message.trim().length >= 10 && (
                     <p className="mt-1.5">
                       {lang === "pl" ? "Nie chcesz tracić wiadomości? " : "Don't want to lose your message? "}
-                      <a
-                        href={`mailto:feedback@example.com?subject=${encodeURIComponent(`Feedback: ${appName} (${type})`)}&body=${encodeURIComponent(`${message.trim()}${contact.trim() ? `\n\n${lang === "pl" ? "Kontakt" : "Contact"}: ${contact.trim()}` : ""}`)}`}
+                      <button
+                        type="button"
+                        onClick={() => void copyMessage()}
                         className="text-[#c4b5fd] underline underline-offset-2 hover:text-white"
                       >
-                        {lang === "pl" ? "Wyślij ją e-mailem" : "Send it by e-mail"}
-                      </a>
+                        {copied
+                          ? lang === "pl" ? "Skopiowano ✓" : "Copied ✓"
+                          : lang === "pl" ? "Skopiuj treść" : "Copy the message"}
+                      </button>
                     </p>
                   )}
                 </div>
@@ -152,7 +167,7 @@ export default function FeedbackSection({ appSlug, appName }: { appSlug: string;
               </button>
 
               <p className="text-[10px] leading-4 font-mono text-zinc-600">
-                {lang === "pl" ? "Trafia prosto na feedback@example.com. Bez spamu." : "Goes straight to feedback@example.com. No spam."}
+                {lang === "pl" ? "Trafia prosto do mnie. Bez spamu." : "Goes straight to me. No spam."}
               </p>
             </form>
           )}

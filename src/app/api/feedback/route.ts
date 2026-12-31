@@ -35,7 +35,6 @@ type SinkResult = { channel: string; ok: boolean; detail?: string };
 const ALLOWED_TYPES = new Set(["feature", "bug", "other"]);
 const SINK_TIMEOUT_MS = 6000;
 const REDIS_KEY = "olivier:feedback";
-const TO_FALLBACK = "feedback@example.com";
 
 // simple in-memory rate limit per warm serverless instance (5 messages / 10 min / IP)
 const hits = new Map<string, number[]>();
@@ -73,11 +72,13 @@ function discordConfig() {
 
 function resendConfig() {
   const key = process.env.RESEND_API_KEY;
-  if (!key) return null;
+  const to = process.env.FEEDBACK_TO;
+  // destination comes ONLY from the server-side env — never hardcoded in the bundle/repo
+  if (!key || !to) return null;
   return {
     key,
     from: process.env.RESEND_FROM || "Feedback <onboarding@resend.dev>",
-    to: process.env.FEEDBACK_TO || TO_FALLBACK,
+    to,
   };
 }
 
@@ -262,8 +263,8 @@ export async function POST(req: NextRequest) {
         id: entry.id,
         error:
           lang === "pl"
-            ? "Nie udało się zapisać wiadomości. Spróbuj ponownie lub wyślij ją e-mailem."
-            : "Could not deliver the message. Please try again or send it by e-mail.",
+            ? "Nie udało się zapisać wiadomości. Spróbuj ponownie za chwilę."
+            : "Could not deliver the message. Please try again in a moment.",
       },
       { status: 502 }
     );
