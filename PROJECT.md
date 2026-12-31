@@ -685,4 +685,4 @@ Zaktualizuj `PROJECT.md` w tym samym commicie (lub przed raportem końcowym), gd
 ---
 
 *Koniec dokumentu. Jeśli czytasz to jako agent: zanim cokolwiek zmienisz, sprawdź sekcję 12 (pułapki) i 13 (co jest wstrzymane / wymaga zgody), a po zmianie zaktualizuj ten plik.*
-| 2026-12-31 | lokalnie (niezacommitowane) | **Uniwersalny opis strony:** `metadata.description`, `openGraph.description` i `twitter.description` w `src/app/layout.tsx` bez nazw apek i liczby aplikacji („Olivier Lehner — aplikacje na macOS i web, które oszczędzają czas. Surowe, szybkie, bez subskrypcji.”), `keywords` bez nazw konkretnych apek — nie trzeba będzie zmieniać przy dodawaniu nowych aplikacji. |
+| 2026-12-31 | lokalnie (niezacommitowane) | **Uniwersalny opis strony:** `metadata.description`, `openGraph.description` i `twitter.description` w `src/app/layout.tsx` bez nazw apek i liczby aplikacji („Olivier Lehner — proste aplikacje na macOS i web, które oszczędzają czas. Bez subskrypcji.”; wcześniej „Surowe, szybkie…” — poprawione na bardziej intuicyjne 2026-12-31), `keywords` bez nazw konkretnych apek — nie trzeba będzie zmieniać przy dodawaniu nowych aplikacji. |
