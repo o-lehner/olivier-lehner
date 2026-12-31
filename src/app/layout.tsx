@@ -40,10 +40,10 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/logo-pixel.png",
+        url: "/og.jpg",
         width: 1200,
         height: 630,
-        alt: "Olivier Lehner — Apps",
+        alt: "Olivier Lehner — proste aplikacje na macOS i web",
       },
     ],
   },
@@ -51,7 +51,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Olivier Lehner — Apps",
     description: "Proste aplikacje na macOS i web, które oszczędzają czas. Bez subskrypcji.",
-    images: ["/logo-pixel.png"],
+    images: ["/og.jpg"],
   },
   robots: {
     index: true,
@@ -66,21 +66,46 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  const SITE = "https://www.olivierlehner.xyz";
+  const PERSON_ID = `${SITE}/#person`;
+  const PHOTO_URL = `${SITE}/olivier-lehner.jpg`;
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "WebSite",
+        "@id": `${SITE}/#website`,
         name: "Olivier Lehner — Apps",
-        url: "https://www.olivierlehner.xyz",
+        url: SITE,
         inLanguage: ["pl", "en"],
+        publisher: { "@id": PERSON_ID },
+      },
+      {
+        "@type": "ProfilePage",
+        "@id": `${SITE}/#profile`,
+        url: SITE,
+        name: "Olivier Lehner",
+        isPartOf: { "@id": `${SITE}/#website` },
+        mainEntity: { "@id": PERSON_ID },
       },
       {
         "@type": "Person",
+        "@id": PERSON_ID,
         name: "Olivier Lehner",
-        url: "https://olivierlehner.xyz",
-        sameAs: "https://www.linkedin.com/in/olivier-lehner/",
+        url: SITE,
         jobTitle: "Menedżer ds. treści",
+        description: "Proste aplikacje na macOS i web, które oszczędzają czas. Bez subskrypcji.",
+        image: {
+          "@type": "ImageObject",
+          "@id": `${SITE}/#photo`,
+          url: PHOTO_URL,
+          contentUrl: PHOTO_URL,
+          width: 720,
+          height: 720,
+          caption: "Olivier Lehner — zdjęcie profilowe",
+        },
+        sameAs: ["https://www.linkedin.com/in/olivier-lehner/"],
+        mainEntityOfPage: { "@id": `${SITE}/#profile` },
       },
     ],
   };

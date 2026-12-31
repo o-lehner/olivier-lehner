@@ -48,6 +48,12 @@ export default async function AppDetailPage({ params }: Props) {
   const { slug } = await params;
   const app = getAppBySlug(slug);
 
+  const images = app
+    ? [app.icon, ...app.screenshots.filter((s) => !/\.(mp4|mov|webm)$/i.test(s))].map(
+        (s) => `${BASE}${s.startsWith("/") ? s : `/${s}`}`
+      )
+    : [];
+
   const jsonLd = app
     ? {
         "@context": "https://schema.org",
@@ -58,7 +64,21 @@ export default async function AppDetailPage({ params }: Props) {
         operatingSystem: app.os,
         softwareVersion: app.version,
         description: app.description.en,
-        author: { "@type": "Person", name: "Olivier Lehner", url: BASE },
+        image: images,
+        screenshot: images.filter((u) => !u.endsWith(app.icon)),
+        author: {
+          "@type": "Person",
+          "@id": `${BASE}/#person`,
+          name: "Olivier Lehner",
+          url: BASE,
+          image: {
+            "@type": "ImageObject",
+            url: `${BASE}/olivier-lehner.jpg`,
+            width: 720,
+            height: 720,
+            caption: "Olivier Lehner — zdjęcie profilowe",
+          },
+        },
         offers: { "@type": "Offer", price: "0", priceCurrency: "PLN" },
       }
     : null;

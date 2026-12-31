@@ -42,7 +42,7 @@ const COPY = {
       "Z wykształcenia jestem grafikiem komputerowym, a obecnie rozwijam się również w kierunku UI/UX, programowania i AI. Interesuje mnie tworzenie cyfrowych produktów, optymalizacja procesów i budowanie narzędzi, które upraszczają codzienną pracę.",
       "Lubię rozumieć, jak coś działa, szukać lepszych rozwiązań i tworzyć rzeczy, które mają praktyczne zastosowanie.",
     ],
-    photoAlt: "Olivier Lehner",
+    photoAlt: "Olivier Lehner — zdjęcie profilowe",
     blueprintHint: "tryb projektanta",
     blueprintExit: "klik lub Esc, aby wyjść",
     blueprintTyped: "siemano brachu, witam na mojej stronie",
@@ -55,7 +55,7 @@ const COPY = {
       "I have a background in computer graphics, and I'm currently growing my skills in UI/UX, programming and AI as well. I'm interested in creating digital products, streamlining processes and building tools that make everyday work simpler.",
       "I like understanding how things work, finding better solutions, and creating things that have practical applications.",
     ],
-    photoAlt: "Olivier Lehner",
+    photoAlt: "Olivier Lehner — profile photo",
     blueprintHint: "design mode",
     blueprintExit: "click or Esc to exit",
     blueprintTyped: "hey dude, welcome to my site",
@@ -526,7 +526,7 @@ export default function AboutSection() {
           >
             {/* base layer: colour on touch devices, grayscale on desktop hover-capable screens */}
             <Image
-              src="/olivier.jpg"
+              src="/olivier-lehner.jpg"
               alt={copy.photoAlt}
               fill
               sizes="(max-width: 640px) 148px, 220px"
@@ -535,7 +535,7 @@ export default function AboutSection() {
             />
             {/* colour layer: the only thing the light reveals — no violet tint, just the colour photo */}
             <Image
-              src="/olivier.jpg"
+              src="/olivier-lehner.jpg"
               alt=""
               aria-hidden
               fill

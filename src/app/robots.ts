@@ -4,10 +4,10 @@ const BASE = "https://www.olivierlehner.xyz";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: {
-      userAgent: "*",
-      allow: "/",
-    },
+    rules: [
+      { userAgent: "*", allow: "/" },
+      { userAgent: "Googlebot-Image", allow: "/" },
+    ],
     sitemap: `${BASE}/sitemap.xml`,
   };
 }

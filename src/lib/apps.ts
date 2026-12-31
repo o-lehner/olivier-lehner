@@ -39,7 +39,7 @@ export const apps: AppEntry[] = [
       pl: "memo to aplikacja do map myśli na macOS. dodawaj podgałęzie Tabem, nowe gałęzie Enterem lub przyciskiem + przy węźle (pojawia się po najechaniu), przeciągaj węzły z podglądem, który pokazuje dokładnie przyszłe ułożenie gałęzi, zwijaj i rozwijaj gałęzie z animacją (także spacją) i cofaj zmiany. wybierz wygląd nowej gałęzi (kształt, kolor, wypełnienie, tekst) w inspektorze, a memo zapamięta go dla wszystkich kolejnych gałęzi w każdej mapie. przełącz cały interfejs między polskim a angielskim jednym kliknięciem (PL | EN w prawym dolnym rogu); przy wąskim oknie paski narzędzi przenoszą się pionowo na lewą krawędź. mapy zapisują się automatycznie na dysku, a eksport i import działają przez pliki .memo (z ikoną Memo), PDF, PNG, JPEG, SVG i Markdown.",
       en: "memo is a mind mapping app for macOS. add child branches with Tab, siblings with Enter or the + button on a node (shown on hover), drag nodes with a preview that shows exactly how the branches will land, collapse and expand branches with animation (also with Space) and undo changes. pick the look of a new branch (shape, color, fill, text) in the inspector and memo remembers it for every branch you create next, in every map. switch the whole interface between Polish and English with one click (PL | EN in the bottom-right corner); in a narrow window the toolbars dock vertically along the left edge. maps save automatically on disk, with import/export via .memo files (with a Memo icon), PDF, PNG, JPEG, SVG and Markdown.",
     },
-    screenshots: ["/screenshots/memo/1.jpg", "/screenshots/memo/2.jpg", "/screenshots/memo/3.jpg", "/screenshots/memo/4.jpg", "/screenshots/memo/presentation.mp4"],
+    screenshots: ["/screenshots/memo/memo-mind-map-macos-1.jpg", "/screenshots/memo/memo-mind-map-macos-2.jpg", "/screenshots/memo/memo-mind-map-macos-3.jpg", "/screenshots/memo/memo-mind-map-macos-4.jpg", "/screenshots/memo/presentation.mp4"],
     steps: {
       pl: [
         "Pobierz Memo.dmg i przeciągnij Memo.app do /Applications",
@@ -75,7 +75,7 @@ export const apps: AppEntry[] = [
       pl: "remo to sticky notes, tylko trochę bardziej rozbudowane. możesz dowolnie zmieniać wygląd notatek, kolory, zwijać je, przypinać, sortować i ogólnie urządzić je tak, jak ci wygodnie. prosta apka do zapisywania wszystkiego, co może ci wylecieć z głowy.",
       en: "remo is sticky notes, just a bit more fleshed out. you can change how notes look, colors, collapse them, pin, sort and just set them up however you want. simple app for saving everything that might slip your mind.",
     },
-    screenshots: ["/screenshots/remo/1.jpg", "/screenshots/remo/2.jpg", "/screenshots/remo/3.jpg", "/screenshots/remo/4.jpg", "/screenshots/remo/5.jpg"],
+    screenshots: ["/screenshots/remo/remo-sticky-notes-macos-1.jpg", "/screenshots/remo/remo-sticky-notes-macos-2.jpg", "/screenshots/remo/remo-sticky-notes-macos-3.jpg", "/screenshots/remo/remo-sticky-notes-macos-4.jpg", "/screenshots/remo/remo-sticky-notes-macos-5.jpg"],
     steps: {
       pl: [
         "Pobierz Remo.dmg i przeciągnij Remo.app do /Applications",
@@ -112,7 +112,7 @@ export const apps: AppEntry[] = [
       en: "pins any window on top with a custom shortcut. lets you keep something always on top - handy stuff.",
     },
     screenshots: [
-      "/screenshots/always-on-the-top/1.jpg",
+      "/screenshots/always-on-the-top/always-on-the-top-pin-window-macos-1.jpg",
       "/screenshots/always-on-the-top/presentation.mp4",
     ],
     steps: {

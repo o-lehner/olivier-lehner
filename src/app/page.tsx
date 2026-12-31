@@ -98,8 +98,8 @@ export default function Home() {
               </div>
               <div className="relative aspect-[16/10]">
                 <Image
-                  src="/screenshots/memo/2.jpg"
-                  alt={lang === "pl" ? "Memo — mapa myśli" : "Memo — mind map"}
+                  src="/screenshots/memo/memo-mind-map-macos-2.jpg"
+                  alt={lang === "pl" ? "Memo — mapa myśli na macOS" : "Memo — mind map on macOS"}
                   fill
                   sizes="(max-width: 1024px) 90vw, 440px"
                   loading="eager"
