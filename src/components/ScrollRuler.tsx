@@ -33,6 +33,8 @@ export default function ScrollRuler() {
   const thumbRef = useRef<HTMLDivElement>(null);
   const readoutRef = useRef<HTMLSpanElement>(null);
   const rafRef = useRef(0);
+  // written by the scroll effect: refreshes the readout text when the rail becomes active
+  const syncReadoutRef = useRef<() => void>(() => {});
 
   // shown only on desktop with a fine pointer; reduced motion is tracked without re-rendering
   useEffect(() => {
@@ -78,16 +80,23 @@ export default function ScrollRuler() {
       thumb.style.height = `${thumbH.toFixed(1)}px`;
     };
 
-    // runs on every scroll frame: uses cached geometry only, no layout reads
+    // runs on every scroll frame: uses cached geometry only, no layout reads. The visible
+    // readout text is only written while the rail is active — rewriting text inside the
+    // composited thumb on every percent change made Safari repaint the thumb while scrolling.
     const draw = (y: number) => {
       const f = Math.max(0, Math.min(1, y / max));
       thumb.style.transform = `translate3d(0, ${(f * travel).toFixed(2)}px, 0)`;
       const pct = Math.round(f * 100);
       if (pct !== prevPct) {
         prevPct = pct;
-        if (readoutRef.current) readoutRef.current.textContent = `${pct}%`;
         rail.setAttribute("aria-valuenow", String(pct));
+        if (rail.hasAttribute("data-active") && readoutRef.current) {
+          readoutRef.current.textContent = `${pct}%`;
+        }
       }
+    };
+    syncReadoutRef.current = () => {
+      if (readoutRef.current) readoutRef.current.textContent = `${Math.max(0, prevPct)}%`;
     };
 
     const step = (now: number) => {
@@ -125,6 +134,7 @@ export default function ScrollRuler() {
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null;
     ro?.observe(document.body);
     return () => {
+      syncReadoutRef.current = () => {};
       window.removeEventListener("scroll", kick);
       window.removeEventListener("resize", onResize);
       ro?.disconnect();
@@ -150,10 +160,21 @@ export default function ScrollRuler() {
     return f * maxScroll();
   }
 
+  function activate(on: boolean, el?: HTMLElement | null) {
+    const rail = el ?? railRef.current;
+    if (!rail) return;
+    if (on) {
+      rail.setAttribute("data-active", "true");
+      syncReadoutRef.current();
+    } else if (!draggingRef.current) {
+      rail.removeAttribute("data-active");
+    }
+  }
+
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 || !trackRef.current || !thumbRef.current) return;
     e.preventDefault();
-    railRef.current?.setAttribute("data-active", "true");
+    activate(true);
     const th = thumbRef.current.getBoundingClientRect();
     const onThumb = e.clientY >= th.top && e.clientY <= th.bottom;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -233,13 +254,13 @@ export default function ScrollRuler() {
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
-      onPointerEnter={() => railRef.current?.setAttribute("data-active", "true")}
+      onPointerEnter={() => activate(true)}
       onPointerLeave={(e) => {
-        if (!draggingRef.current) e.currentTarget.removeAttribute("data-active");
+        if (!draggingRef.current) activate(false, e.currentTarget);
       }}
-      onFocus={(e) => e.currentTarget.setAttribute("data-active", "true")}
+      onFocus={(e) => activate(true, e.currentTarget)}
       onBlur={(e) => {
-        if (!draggingRef.current) e.currentTarget.removeAttribute("data-active");
+        if (!draggingRef.current) activate(false, e.currentTarget);
       }}
       onKeyDown={onKeyDown}
       className="ruler"

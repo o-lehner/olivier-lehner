@@ -286,50 +286,6 @@ export default function AboutSection() {
     return () => io.disconnect();
   }, []);
 
-  // heavy, subtle drift of the whole photo while scrolling
-  useEffect(() => {
-    if (window.matchMedia(REDUCE_MOTION).matches) return;
-    const frame = frameRef.current;
-    if (!frame) return;
-    let raf = 0;
-    let top = 0;
-    let height = 1;
-    let geometryDirty = true;
-    // layout is measured only when it may have changed (resize / content resize), never per scroll frame
-    const measure = () => {
-      const rect = frame.getBoundingClientRect();
-      top = rect.top + window.scrollY;
-      height = rect.height || 1;
-      geometryDirty = false;
-    };
-    const update = () => {
-      raf = 0;
-      if (geometryDirty) measure();
-      const vh = window.innerHeight || 1;
-      const center = top + height / 2 - window.scrollY;
-      const p = Math.max(-1, Math.min(1, (center - vh / 2) / (vh / 2 + height / 2)));
-      frame.style.setProperty("--about-shift", `${(p * 6).toFixed(2)}px`);
-    };
-    const schedule = () => {
-      if (!raf) raf = requestAnimationFrame(update);
-    };
-    const invalidate = () => {
-      geometryDirty = true;
-      schedule();
-    };
-    update();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", invalidate);
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(invalidate) : null;
-    ro?.observe(document.body);
-    return () => {
-      if (raf) cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", invalidate);
-      ro?.disconnect();
-    };
-  }, []);
-
   const clearBpTimer = useCallback(() => {
     if (bpTimer.current) {
       clearTimeout(bpTimer.current);
@@ -499,12 +455,17 @@ export default function AboutSection() {
       </div>
 
       <div
-        className={`about-reveal relative overflow-hidden border border-[#27272a] bg-[#0f0f10] p-5 sm:p-6 lg:p-7 transition-all duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`about-reveal relative border border-[#27272a] bg-[#0f0f10] p-5 sm:p-6 lg:p-7 transition-all duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
           inView ? "opacity-100 translate-y-0" : "opacity-0 translate-y-16"
         }`}
         style={{ transitionDelay: inView ? "120ms" : "0ms" }}
       >
-        <div aria-hidden className="pointer-events-none absolute -bottom-24 -right-24 h-56 w-56 rounded-full bg-[#8b5cf6]/[0.07] blur-3xl" />
+        {/* the glow is clipped by its own layer instead of `overflow-hidden` on the card: an
+            overflow-hidden ancestor becomes the nearest scroll container of the photo and breaks
+            its `animation-timeline: view()` scroll drift */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="absolute -bottom-24 -right-24 h-56 w-56 rounded-full bg-[#8b5cf6]/[0.07] blur-3xl" />
+        </div>
 
         <div className="relative grid grid-cols-1 sm:grid-cols-[172px_1fr] lg:grid-cols-[208px_1fr] items-center gap-6 sm:gap-7 lg:gap-9">
           {/* photo — bare image with a soft violet drop shadow only: no border, no overlays, no link, no drag/save */}
@@ -530,6 +491,7 @@ export default function AboutSection() {
               alt={copy.photoAlt}
               fill
               sizes="(max-width: 640px) 148px, 220px"
+              loading="eager"
               draggable={false}
               className="about-img about-bw pointer-events-none select-none object-cover object-center"
             />
@@ -540,6 +502,7 @@ export default function AboutSection() {
               aria-hidden
               fill
               sizes="(max-width: 640px) 148px, 220px"
+              loading="eager"
               draggable={false}
               className="about-img about-color pointer-events-none select-none object-cover object-center"
             />
@@ -737,10 +700,24 @@ export default function AboutSection() {
       <style>{`
         .about-frame {
           transform-origin: 50% 50%;
-          transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) rotateZ(var(--rz, 0deg)) translate3d(var(--tx, 0px), calc(var(--ty, 0px) + var(--about-shift, 0px)), 0);
+          transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) rotateZ(var(--rz, 0deg)) translate3d(var(--tx, 0px), var(--ty, 0px), 0);
           box-shadow: 0 18px 38px -16px rgba(0, 0, 0, 0.85), 0 14px 34px -12px rgba(139, 92, 246, 0.30);
           transition: box-shadow 0.6s ease;
           will-change: transform;
+        }
+        /* subtle drift of the photo while scrolling: CSS scroll-driven animation (threaded /
+           compositor-driven in Safari 26.4+ and Chrome, no scroll listener / rAF / style write per
+           frame). Uses the document scroller, so no ancestor of .about-frame may be a scroll
+           container (overflow hidden/auto/scroll) */
+        @keyframes aboutDrift {
+          from { translate: 0 6px; }
+          to { translate: 0 -6px; }
+        }
+        @supports (animation-timeline: view()) {
+          .about-frame {
+            animation: aboutDrift linear both;
+            animation-timeline: view();
+          }
         }
         .about-frame img { pointer-events: none; user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; }
         .about-skeleton {
@@ -1114,7 +1091,7 @@ export default function AboutSection() {
         @keyframes bpCaret { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }
 
         @media (prefers-reduced-motion: reduce) {
-          .about-frame { transform: none !important; transition: none !important; }
+          .about-frame { transform: none !important; animation: none !important; translate: none !important; transition: none !important; }
           .about-bw { filter: none !important; transition: none !important; }
           .about-color { display: none !important; }
           .about-skeleton { transition: none !important; }

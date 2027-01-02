@@ -36,7 +36,7 @@ export default function Footer() {
           <div className="relative group/kot shrink-0">
             <button
               onClick={() => setOpen(true)}
-              className="relative z-10 inline-flex items-center gap-2 bg-white text-black border border-white px-3.5 py-2 text-[11px] tracking-widest font-mono font-bold rounded-[6px] shadow-[0_0_14px_rgba(139,92,246,0.35),0_0_0_1px_rgba(139,92,246,0.25)] ring-1 ring-[#8b5cf6]/20 animate-[donateGlow_2.2s_ease-in-out_infinite] hover:bg-[#8b5cf6] hover:text-white hover:border-[#8b5cf6] hover:shadow-[0_0_24px_rgba(139,92,246,0.6),0_0_0_1px_rgba(139,92,246,0.5)] hover:ring-[#8b5cf6]/40 hover:scale-[1.03] active:scale-[0.98] cursor-pointer transition-all duration-150 group-hover/kot:bg-[#8b5cf6] group-hover/kot:text-white group-hover/kot:border-[#8b5cf6] group-hover/kot:shadow-[0_0_24px_rgba(139,92,246,0.6)] whitespace-nowrap pr-3"
+              className="relative z-10 inline-flex items-center gap-2 bg-white text-black border border-white px-3.5 py-2 text-[11px] tracking-widest font-mono font-bold rounded-[6px] shadow-[0_0_14px_rgba(139,92,246,0.35),0_0_0_1px_rgba(139,92,246,0.25)] ring-1 ring-[#8b5cf6]/20 before:pointer-events-none before:absolute before:inset-0 before:rounded-[6px] before:opacity-0 before:shadow-[0_0_22px_rgba(139,92,246,0.55),0_0_0_1px_rgba(139,92,246,0.4)] before:animate-[donateGlow_2.2s_ease-in-out_infinite] hover:bg-[#8b5cf6] hover:text-white hover:border-[#8b5cf6] hover:shadow-[0_0_24px_rgba(139,92,246,0.6),0_0_0_1px_rgba(139,92,246,0.5)] hover:ring-[#8b5cf6]/40 hover:scale-[1.03] active:scale-[0.98] cursor-pointer transition-all duration-150 group-hover/kot:bg-[#8b5cf6] group-hover/kot:text-white group-hover/kot:border-[#8b5cf6] group-hover/kot:shadow-[0_0_24px_rgba(139,92,246,0.6)] whitespace-nowrap pr-3"
             >
               <span className="pr-2">{tr("donate")}</span>
             </button>
@@ -47,7 +47,7 @@ export default function Footer() {
           </div>
         </div>
         {/* desktop copyright is in layout footer below, this is just mobile bar */}
-        <style>{`@keyframes kotBeg { 0%,72%,100% { transform: translateY(0) rotate(0deg) } 76% { transform: translateY(-2px) rotate(-4deg) } 80% { transform: translateY(-2px) rotate(4deg) } 84% { transform: translateY(0) rotate(-2deg) } } @keyframes donateGlow { 0%,100% { box-shadow: 0 0 14px rgba(139,92,246,0.35), 0 0 0 1px rgba(139,92,246,0.25) } 50% { box-shadow: 0 0 22px rgba(139,92,246,0.55), 0 0 0 1px rgba(139,92,246,0.4) } }`}</style>
+        <style>{`@keyframes kotBeg { 0%,72%,100% { transform: translateY(0) rotate(0deg) } 76% { transform: translateY(-2px) rotate(-4deg) } 80% { transform: translateY(-2px) rotate(4deg) } 84% { transform: translateY(0) rotate(-2deg) } } @keyframes donateGlow { 0%,100% { opacity: 0 } 50% { opacity: .85 } }`}</style>
       </footer>
 
       <DonateModal open={open} onClose={() => setOpen(false)} variant="mobile" />

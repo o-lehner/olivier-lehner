@@ -7,15 +7,26 @@ const FINE = "(hover: hover) and (pointer: fine)";
 const REDUCE = "(prefers-reduced-motion: reduce)";
 const STAGGER_MS = 110; // delay between siblings of a [data-reveal-group]
 
+// computed overflowY rarely changes for an element, so cache it instead of calling
+// getComputedStyle for every ancestor on every wheel event (trackpads fire 60–120 events/s)
+const overflowCache = new WeakMap<Element, string>();
+
 /** Is the wheel event over a nested scrollable box that can still move in that direction? */
 function insideScrollable(target: EventTarget | null, dy: number) {
   let el = target instanceof Element ? target : null;
   while (el && el !== document.body && el !== document.documentElement) {
-    const oy = getComputedStyle(el).overflowY;
-    if ((oy === "auto" || oy === "scroll" || oy === "overlay") && el.scrollHeight > el.clientHeight + 1) {
-      const canDown = dy > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 1;
-      const canUp = dy < 0 && el.scrollTop > 0;
-      if (canDown || canUp) return true;
+    let oy = overflowCache.get(el);
+    if (oy === undefined) {
+      oy = getComputedStyle(el).overflowY;
+      overflowCache.set(el, oy);
+    }
+    if (oy === "auto" || oy === "scroll" || oy === "overlay") {
+      const scrollable = el.scrollHeight > el.clientHeight + 1;
+      if (scrollable) {
+        const canDown = dy > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+        const canUp = dy < 0 && el.scrollTop > 0;
+        if (canDown || canUp) return true;
+      }
     }
     el = el.parentElement;
   }
@@ -39,7 +50,8 @@ export default function SiteEffects() {
       // give feedback instead of making the page feel frozen
       const goal = scrollGoal();
       const max = maxScroll();
-      if ((e.deltaY > 0 && goal >= max - 0.5) || (e.deltaY < 0 && goal <= 0.5)) return;
+      const animating = isScrollAnimating();
+      if (!animating && ((e.deltaY > 0 && goal >= max - 0.5) || (e.deltaY < 0 && goal <= 0.5))) return;
 
       e.preventDefault();
       let dy = e.deltaY;
@@ -109,23 +121,39 @@ export default function SiteEffects() {
       { rootMargin: "0px 0px -15% 0px", threshold: 0 }
     );
 
-    const scan = () => {
-      document.querySelectorAll("[data-reveal]").forEach((el) => {
-        if (seen.has(el) || el.classList.contains("is-in")) return;
-        seen.add(el);
-        io?.observe(el);
-      });
+    const watch = (el: Element) => {
+      if (seen.has(el) || el.classList.contains("is-in")) return;
+      seen.add(el);
+      io?.observe(el);
+    };
+    const scan = (root: ParentNode) => {
+      root.querySelectorAll("[data-reveal]").forEach(watch);
     };
 
-    scan();
+    scan(document);
 
-    // next.js route changes and the apps filter mount new [data-reveal] nodes at runtime
+    // next.js route changes and the apps filter mount new [data-reveal] nodes at runtime. Only
+    // look at added element nodes that actually contain a reveal target — plain text updates
+    // (the typing JSON) must not trigger a full-document rescan every few milliseconds.
+    const roots = new Set<Element>();
     let pending = 0;
-    const mo = new MutationObserver(() => {
-      if (pending) return;
+    const mo = new MutationObserver((records) => {
+      for (const rec of records) {
+        for (const node of rec.addedNodes) {
+          if (node.nodeType !== 1) continue;
+          const el = node as Element;
+          if (el.matches("[data-reveal]") || el.querySelector("[data-reveal]")) roots.add(el);
+        }
+      }
+      if (!roots.size || pending) return;
       pending = requestAnimationFrame(() => {
         pending = 0;
-        scan();
+        const batch = Array.from(roots);
+        roots.clear();
+        for (const root of batch) {
+          if (root.matches("[data-reveal]")) watch(root);
+          scan(root);
+        }
       });
     });
     mo.observe(document.body, { childList: true, subtree: true });

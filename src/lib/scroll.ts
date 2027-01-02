@@ -16,6 +16,7 @@ const state = {
   goal: 0,
   last: 0,
   lastApplied: -1,
+  lastWriteAt: -1e9,
   raf: 0,
   wheel: false,
   jump: null as Jump | null,
@@ -38,6 +39,7 @@ export function scrollGoal() {
 
 function write(y: number) {
   state.lastApplied = y;
+  state.lastWriteAt = performance.now();
   window.scrollTo(0, y);
 }
 
@@ -87,7 +89,9 @@ export function smoothWheelBy(dy: number) {
     state.raf = 0;
   }
   if (!state.wheel) {
-    state.current = state.goal = state.lastApplied = window.scrollY;
+    // start from the last position we wrote (window.scrollY can lag a frame behind in Safari)
+    const start = state.lastApplied >= 0 ? state.lastApplied : window.scrollY;
+    state.current = state.goal = state.lastApplied = start;
     state.last = performance.now();
     state.wheel = true;
   }
@@ -102,7 +106,13 @@ export function isScrollAnimating() {
 
 /** Adopt a scroll position that was changed outside the controller (keyboard, anchor, drag…). */
 export function syncScrollFromNative() {
-  state.current = state.goal = state.lastApplied = window.scrollY;
+  // Ignore the asynchronous scroll event triggered by our own final write (Safari reports the
+  // offset a frame late — adopting it would rewind `lastApplied` and make the next wheel gesture
+  // start with a visible jump).
+  const y = window.scrollY;
+  if (Math.abs(y - state.lastApplied) <= 0.5) return;
+  if (performance.now() - state.lastWriteAt < 60) return;
+  state.current = state.goal = state.lastApplied = y;
 }
 
 /** Stop any wheel lerp / glide in progress (e.g. when the ruler thumb is grabbed). */
@@ -111,7 +121,7 @@ export function stopScrollAnimation() {
   state.wheel = false;
   if (state.raf) cancelAnimationFrame(state.raf);
   state.raf = 0;
-  state.current = state.goal = state.lastApplied = window.scrollY;
+  state.current = state.goal = state.lastApplied = state.lastApplied >= 0 ? state.lastApplied : window.scrollY;
 }
 
 /** Animate the page to an absolute Y with easeOutExpo (dur ≤ 0 = instant). */
@@ -129,8 +139,9 @@ export function glideTo(y: number, dur = 900) {
   state.wheel = false;
   if (state.raf) cancelAnimationFrame(state.raf);
   const now = performance.now();
-  state.jump = { from: window.scrollY, to, start: now, dur };
+  const from = state.lastApplied >= 0 ? state.lastApplied : window.scrollY;
+  state.jump = { from, to, start: now, dur };
   state.last = now;
-  state.lastApplied = window.scrollY;
+  state.lastApplied = from;
   state.raf = requestAnimationFrame(tick);
 }

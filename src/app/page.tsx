@@ -116,7 +116,7 @@ export default function Home() {
       <style>{`@keyframes pageIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }`}</style>
       {/* apps grid - opencode tabs */}
       <section id="apps" className="mx-auto max-w-[1080px] scroll-mt-20 px-4 sm:px-6 sm:scroll-mt-24">
-        <div data-reveal="blur" className="flex gap-6 sm:gap-8 border border-[#27272a] bg-[#0f0f10]/30 px-4 overflow-x-auto">
+        <div data-reveal className="flex gap-6 sm:gap-8 border border-[#27272a] bg-[#0f0f10]/30 px-4 overflow-x-auto">
           {[
             { id: "all", label: tr("filterAll") },
             { id: "macos", label: tr("filterMac") },
