@@ -21,7 +21,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.olivierlehner.xyz"),
   title: {
-    default: "Olivier Lehner — Apps",
+    default: "Olivier Lehner",
     template: "%s — Olivier Lehner",
   },
   description: "Olivier Lehner — proste aplikacje na macOS i web, które oszczędzają czas. Bez subskrypcji.",
@@ -32,10 +32,10 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   openGraph: {
-    title: "Olivier Lehner — Apps",
+    title: "Olivier Lehner",
     description: "Proste aplikacje na macOS i web, które oszczędzają czas. Bez subskrypcji.",
     url: "https://www.olivierlehner.xyz",
-    siteName: "Olivier Lehner — Apps",
+    siteName: "Olivier Lehner",
     locale: "pl_PL",
     type: "website",
     images: [
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Olivier Lehner — Apps",
+    title: "Olivier Lehner",
     description: "Proste aplikacje na macOS i web, które oszczędzają czas. Bez subskrypcji.",
     images: ["/og.jpg"],
   },
@@ -75,7 +75,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       {
         "@type": "WebSite",
         "@id": `${SITE}/#website`,
-        name: "Olivier Lehner — Apps",
+        name: "Olivier Lehner",
         url: SITE,
         inLanguage: ["pl", "en"],
         publisher: { "@id": PERSON_ID },

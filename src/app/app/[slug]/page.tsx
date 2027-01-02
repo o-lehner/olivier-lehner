@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title,
       description: app.description.pl,
       url,
-      siteName: "Olivier Lehner — Apps",
+      siteName: "Olivier Lehner",
       locale: "pl_PL",
       type: "article",
       images: [{ url: ogImage, alt: `${app.name} — Olivier Lehner` }],

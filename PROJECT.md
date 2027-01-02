@@ -426,16 +426,16 @@ Nowy pipeline (bez dodatkowych zależności — czysty `fetch`, każdy kanał z 
 ### Globalne (`src/app/layout.tsx`)
 
 - `metadataBase`: `https://www.olivierlehner.xyz`
-- `title.default`: `Olivier Lehner — Apps`; szablon: `%s — Olivier Lehner`
+- `title.default`: `Olivier Lehner` (bez „— Apps”, 2027-01-02); szablon: `%s — Olivier Lehner`
 - `description`: „Olivier Lehner — proste aplikacje na macOS i web, które oszczędzają czas. Bez subskrypcji.” (uniwersalny, bez nazw apek — 2026-12-31)
 - `keywords`: Olivier Lehner, aplikacje macOS, aplikacje web, narzędzia produktywności, aplikacje użytkowe, bez subskrypcji
 - `authors`, `creator`: Olivier Lehner
 - `alternates.canonical`: `/`
-- `openGraph`: `website`, `pl_PL`, `siteName`, `url` www, image `/og.jpg` (1200×630 — kolorowe zdjęcie + „Olivier Lehner” + uniwersalny opis; wygenerowana 2026-12-31), title „Olivier Lehner — Apps”, uniwersalny opis
+- `openGraph`: `website`, `pl_PL`, `siteName: Olivier Lehner`, `url` www, image `/og.jpg` (1200×630 — kolorowe zdjęcie + „Olivier Lehner” + uniwersalny opis; wygenerowana 2026-12-31), title „Olivier Lehner”, uniwersalny opis
 - `twitter`: `summary_large_image`, `/og.jpg`, te same tytuły/opisy
 - `robots`: `index, follow`, googleBot z `max-image-preview: large`, `max-snippet: -1`
 - **JSON-LD** (jeden blok w `layout.tsx`, `@graph`, rozszerzony 2026-12-31 pod Google Search/Images):
-  - `WebSite`: `@id` `…#website`, nazwa `Olivier Lehner — Apps`, URL `https://www.olivierlehner.xyz`, `inLanguage: ["pl","en"]`, `publisher` → Person;
+  - `WebSite`: `@id` `…#website`, nazwa `Olivier Lehner`, URL `https://www.olivierlehner.xyz`, `inLanguage: ["pl","en"]`, `publisher` → Person;
   - `ProfilePage`: `@id` `…#profile`, `url` www, `isPartOf` → WebSite, `mainEntity` → Person;
   - `Person`: `@id` `…#person`, `name: "Olivier Lehner"`, `url` www, `jobTitle: "Menedżer ds. treści"`, uniwersalny `description`, `image` jako `ImageObject` (`https://www.olivierlehner.xyz/olivier-lehner.jpg`, 720×720, `caption: "Olivier Lehner — zdjęcie profilowe"`), `sameAs` LinkedIn, `mainEntityOfPage` → ProfilePage.
 
@@ -690,3 +690,4 @@ Zaktualizuj `PROJECT.md` w tym samym commicie (lub przed raportem końcowym), gd
 *Koniec dokumentu. Jeśli czytasz to jako agent: zanim cokolwiek zmienisz, sprawdź sekcję 12 (pułapki) i 13 (co jest wstrzymane / wymaga zgody), a po zmianie zaktualizuj ten plik.*
 | 2026-12-31 | lokalnie (niezacommitowane) | **Uniwersalny opis strony:** `metadata.description`, `openGraph.description` i `twitter.description` w `src/app/layout.tsx` bez nazw apek i liczby aplikacji („Olivier Lehner — proste aplikacje na macOS i web, które oszczędzają czas. Bez subskrypcji.”; wcześniej „Surowe, szybkie…” — poprawione na bardziej intuicyjne 2026-12-31), `keywords` bez nazw konkretnych apek — nie trzeba będzie zmieniać przy dodawaniu nowych aplikacji. |
 | 2026-12-31 | lokalnie (niezacommitowane) | **SEO pod Google Search + Google Images:** `Person`/`ProfilePage` JSON-LD z kolorowym zdjęciem `/olivier-lehner.jpg` (ImageObject 720×720) i `mainEntity`, `SoftwareApplication` z `image`/`screenshot` + zdjęciem autora, `sitemap.ts` z rozszerzeniem `images` (homepage: zdjęcie + `/og.jpg`; apki: ikony + zrzuty), `robots.ts` z jawnym `Googlebot-Image: Allow /`; zdjęcie i zrzuty ekranu przemianowane na opisowe nazwy (stary `/olivier.jpg` → 308), opisowe `alt`-y, nowa karta OG `/og.jpg` 1200×630 (zdjęcie + nazwa + uniwersalny opis) w `openGraph`/`twitter` zamiast `/logo-pixel.png`. |
+| 2027-01-02 | lokalnie (niezacommitowane) | **Tytuł strony bez „— Apps”:** `title.default`, `openGraph.title`, `twitter.title`, `siteName` (homepage i podstrony apek) oraz `WebSite.name` w JSON-LD = `Olivier Lehner` (tytuły podstron apek nadal `<Apka> — Olivier Lehner` z szablonu). |
