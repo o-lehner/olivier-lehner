@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { useLang } from "@/lib/i18n";
-import { clampScroll, glideTo, maxScroll, stopScrollAnimation } from "@/lib/scroll";
+import { clampScroll, glideTo, isLowFrameRate, maxScroll, stopScrollAnimation } from "@/lib/scroll";
 
 // A minimal custom scrollbar pinned to the right edge of the viewport on desktop (based on the
 // getartcraft.com "ruler", simplified): a quiet 2 %-tick rail with labels every 10 %, and a slim
@@ -104,7 +104,8 @@ export default function ScrollRuler() {
       const dt = Math.min(64, Math.max(1, now - last));
       last = now;
       const target = window.scrollY;
-      if (reduceRef.current || draggingRef.current) cur = target;
+      // when rAF is throttled (Low Power Mode) the extra lerp only adds lag on top of 30 fps steps
+      if (reduceRef.current || draggingRef.current || isLowFrameRate()) cur = target;
       else cur += (target - cur) * (1 - Math.exp(-dt / THUMB_TAU));
       if (Math.abs(target - cur) < 0.25) {
         cur = target;

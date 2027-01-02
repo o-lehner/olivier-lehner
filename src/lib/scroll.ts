@@ -7,6 +7,17 @@
 const WHEEL_TAU = 160; // ms — time constant of the wheel lerp (Lenis' default lerp 0.1 ≈ 160 ms)
 const STOP_EPS = 0.35; // px — close enough to the target to snap
 
+// True when requestAnimationFrame is throttled (Safari in macOS Low Power Mode paints rAF at
+// ~30 fps while native compositor scrolling stays at 60 Hz). SiteEffects then stops hijacking
+// the wheel and lets the browser scroll natively — a 30 fps JS lerp always looks choppy.
+let lowFrameRate = false;
+export function setLowFrameRate(v: boolean) {
+  lowFrameRate = v;
+}
+export function isLowFrameRate() {
+  return lowFrameRate;
+}
+
 export const easeOutExpo = (t: number) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
 
 type Jump = { from: number; to: number; start: number; dur: number };

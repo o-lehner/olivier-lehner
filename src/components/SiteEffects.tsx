@@ -1,11 +1,16 @@
 "use client";
 
 import { useEffect } from "react";
-import { isScrollAnimating, maxScroll, scrollGoal, smoothWheelBy, syncScrollFromNative } from "@/lib/scroll";
+import { isScrollAnimating, maxScroll, scrollGoal, setLowFrameRate, smoothWheelBy, syncScrollFromNative } from "@/lib/scroll";
 
 const FINE = "(hover: hover) and (pointer: fine)";
 const REDUCE = "(prefers-reduced-motion: reduce)";
 const STAGGER_MS = 110; // delay between siblings of a [data-reveal-group]
+// Above this median frame interval (~42 fps) rAF is considered throttled (Low Power Mode ≈ 33 ms).
+// A JS lerp updated at 30 fps visibly stutters; native compositor scrolling stays smooth.
+const LOW_FPS_MS = 24;
+const PROBE_FRAMES = 6;
+const PROBE_EVERY_MS = 5000;
 
 // computed overflowY rarely changes for an element, so cache it instead of calling
 // getComputedStyle for every ancestor on every wheel event (trackpads fire 60–120 events/s)
@@ -39,6 +44,40 @@ export default function SiteEffects() {
     const fine = window.matchMedia(FINE);
     const reduce = window.matchMedia(REDUCE);
     let active = false;
+    let alive = true;
+    let smoothAllowed = false; // enabled only once a probe confirms a healthy frame cadence
+    let probing = false;
+    let probeRaf = 0;
+    let lastProbe = -1e9;
+
+    // Measure the rAF cadence with a few frames. In Safari's Low Power Mode rAF runs at ~30 fps
+    // (33 ms) while the compositor keeps scrolling at 60 Hz, so the JS lerp would stutter on
+    // every frame; in that case we leave wheel events to native scrolling instead.
+    const probe = () => {
+      if (!alive || probing || document.visibilityState !== "visible") return;
+      probing = true;
+      lastProbe = performance.now();
+      const samples: number[] = [];
+      let last = 0;
+      const step = (t: number) => {
+        if (!alive) {
+          probing = false;
+          return;
+        }
+        if (last) samples.push(t - last);
+        last = t;
+        if (samples.length < PROBE_FRAMES) {
+          probeRaf = requestAnimationFrame(step);
+          return;
+        }
+        samples.sort((a, b) => a - b);
+        const median = samples[samples.length >> 1];
+        smoothAllowed = median <= LOW_FPS_MS;
+        setLowFrameRate(!smoothAllowed);
+        probing = false;
+      };
+      probeRaf = requestAnimationFrame(step);
+    };
 
     const onWheel = (e: WheelEvent) => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey) return; // pinch-zoom / browser zoom stay native
@@ -46,6 +85,12 @@ export default function SiteEffects() {
       // locked page (lightbox) or nested scrollable area → let the browser handle it
       if (document.body.style.overflow === "hidden" || document.documentElement.style.overflow === "hidden") return;
       if (insideScrollable(e.target, e.deltaY)) return;
+      // frame cadence throttled (Low Power Mode) — native scrolling is smoother than a 30 fps
+      // lerp; re-probe occasionally so plugging in / disabling Low Power restores the smooth mode
+      if (!smoothAllowed) {
+        if (performance.now() - lastProbe > 1000) probe();
+        return;
+      }
       // already at the very top / bottom: don't swallow the event, let native overscroll (bounce)
       // give feedback instead of making the page feel frozen
       const goal = scrollGoal();
@@ -77,7 +122,18 @@ export default function SiteEffects() {
     fine.addEventListener("change", update);
     reduce.addEventListener("change", update);
     window.addEventListener("scroll", onScroll, { passive: true });
+    const firstProbe = window.setTimeout(probe, 250);
+    const probeTimer = window.setInterval(probe, PROBE_EVERY_MS);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") probe();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      alive = false;
+      if (probeRaf) cancelAnimationFrame(probeRaf);
+      window.clearTimeout(firstProbe);
+      window.clearInterval(probeTimer);
+      document.removeEventListener("visibilitychange", onVisibility);
       fine.removeEventListener("change", update);
       reduce.removeEventListener("change", update);
       window.removeEventListener("wheel", onWheel);
